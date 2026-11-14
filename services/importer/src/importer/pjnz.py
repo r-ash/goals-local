@@ -26,7 +26,10 @@ class ImportFailure(Exception):
 def _quiet_import():
     # SpectrumCommon prints "Default data storage connection is not configured." on import.
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-        from leapfrog_goals import get_goals_ss
+        try:
+            from leapfrog_goals import get_goals_ss
+        except ImportError:  # in-browser (Pyodide) import: no native wheel
+            from importer.goals_ss import get_goals_ss
         from SpectrumCommon.Const.PJ.PJNTags import (
             PJN_FinalYearTag,
             PJN_FirstYearTag,
@@ -47,7 +50,7 @@ def _quiet_import():
 
 
 def _versions() -> dict[str, str | None]:
-    from importer.app import package_versions
+    from importer.versions import package_versions
 
     return package_versions()
 

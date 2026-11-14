@@ -53,6 +53,16 @@ uv run python -m importer.demo        # demo-fixture survey, see fixtures/README
 uv run python -m tests.golden         # regenerate the cross-language golden Baseline (rarely)
 ```
 
+## Offline Project creation (Pyodide)
+
+If the importer service is unreachable, the Projects page offers "Create Project offline": the
+same Python importer code runs in the browser via Pyodide (`packages/pyodide-import`). The
+~42 MB of assets (Pyodide, numpy/scipy/pandas, the pinned Avenir wheels) are not committed. They are
+assembled by `node packages/pyodide-import/scripts/fetch-assets.mjs` (run automatically by
+`pnpm dev`/`pnpm build` and the Pyodide vitest; needs the network once) and served from
+`/pyodide/`. Click "Download offline import tools" while online to cache them in the service
+worker (production build only); after that Projects can be created with no connection.
+
 ## Docker
 
 `docker compose up --build` runs sync-server and importer (web is served by `pnpm dev`).
@@ -65,6 +75,7 @@ apps/sync-server    automerge-repo relay (Node), storage in ./data
 services/importer   FastAPI PJNZ importer (uv)
 packages/domain     shared pure TS logic
 packages/model-wasm Goals model as WASM + wrapper
+packages/pyodide-import  PJNZ -> Baseline in the browser (Pyodide), optional
 vendor/leapfrog-core vendored C++ model (see vendor/VENDORED.md)
 fixtures/pjnz       sample PJNZ files
 ```

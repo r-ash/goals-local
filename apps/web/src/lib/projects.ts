@@ -16,6 +16,9 @@ const REGISTRY_KEY = 'lf-local:projects';
 /** Error whose message is safe to show to the user. */
 export class UserFacingError extends Error {}
 
+/** The importer service could not be reached (offline, server down). Offline import may help. */
+export class ImporterUnreachableError extends UserFacingError {}
+
 /** Local registry of Project URLs on this device (the Project documents live in the Repo). */
 export function listProjectUrls(): AutomergeUrl[] {
   try {
@@ -47,8 +50,8 @@ export async function importPjnz(file: File, importerUrl = IMPORTER_URL): Promis
   try {
     res = await fetch(`${importerUrl}/import`, { method: 'POST', body: form });
   } catch {
-    throw new UserFacingError(
-      'Could not reach the importer. Creating a Project from a PJNZ needs an internet connection.',
+    throw new ImporterUnreachableError(
+      'Could not reach the importer service: importing on the server needs an internet connection.',
     );
   }
   if (!res.ok) {

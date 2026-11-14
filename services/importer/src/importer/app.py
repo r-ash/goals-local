@@ -1,7 +1,6 @@
 """FastAPI app for the PJNZ importer service."""
 
 import json
-from importlib.metadata import PackageNotFoundError, version
 from typing import Annotated
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -10,21 +9,9 @@ from fastapi.responses import Response
 
 from importer.baseline import encode_baseline
 from importer.pjnz import ImportFailure, import_pjnz_bytes
+from importer.versions import TRACKED_PACKAGES, package_versions  # noqa: F401
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
-
-TRACKED_PACKAGES = ("avenir-spectrum-import-pjnz", "avenir-spectrum-common", "leapfrog-goals")
-
-
-def package_versions() -> dict[str, str | None]:
-    out: dict[str, str | None] = {}
-    for name in TRACKED_PACKAGES:
-        try:
-            out[name] = version(name)
-        except PackageNotFoundError:
-            out[name] = None
-    return out
-
 
 app = FastAPI(title="lf-local importer")
 app.add_middleware(

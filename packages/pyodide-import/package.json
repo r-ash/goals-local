@@ -1,0 +1,21 @@
+{
+  "name": "@lf-local/pyodide-import",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "assets": "node scripts/fetch-assets.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@lf-local/domain": "workspace:*",
+    "pyodide": "314.0.8"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^5.1.0"
+  }
+}

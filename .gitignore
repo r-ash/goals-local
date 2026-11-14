@@ -35,3 +35,4 @@ fixtures/pjnz/*
 fixtures/reference/*
 !fixtures/reference/SouthAfrica.json.gz
 !fixtures/reference/SouthAfrica.baseline.gz
+apps/web/public/pyodide/

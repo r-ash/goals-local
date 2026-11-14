@@ -1,0 +1,65 @@
+[
+  {
+    "name": "avenir-common",
+    "version": "0.1.5",
+    "url": "https://files.pythonhosted.org/packages/57/15/c5a495e3f5a1adc8f992e2c519fda08756256ec1c591e04bc93a74416edf/avenir_common-0.1.5-py3-none-any.whl",
+    "sha256": "abf25dfc8da21c694e40c9ee0e2f4184ab913057b527397616b2ff77e5b11f45",
+    "file": "avenir_common-0.1.5-py3-none-any.whl"
+  },
+  {
+    "name": "avenir-spectrum-common",
+    "version": "0.1.26",
+    "url": "https://files.pythonhosted.org/packages/fc/1f/9b292a793e775e2e2942a238b4bd84b50e170dfaf530b1760c4009f8c9a5/avenir_spectrum_common-0.1.26-py3-none-any.whl",
+    "sha256": "09a36bd03c496f932fb2b3145b694cf0c9fa295887e6c5fbe8597c16341863a6",
+    "file": "avenir_spectrum_common-0.1.26-py3-none-any.whl"
+  },
+  {
+    "name": "avenir-spectrum-import-pjnz",
+    "version": "0.1.16",
+    "url": "https://files.pythonhosted.org/packages/97/18/62ebfde65a3ab99ee8ec30566a87799c2b44bd2b022007a1830baa4d64bc/avenir_spectrum_import_pjnz-0.1.16-py3-none-any.whl",
+    "sha256": "d16106f0e842d1aea4976379b0b02c38e6633da9ddbe1f09c6412428221add82",
+    "file": "avenir_spectrum_import_pjnz-0.1.16-py3-none-any.whl"
+  },
+  {
+    "name": "azure-core",
+    "version": "1.41.0",
+    "url": "https://files.pythonhosted.org/packages/5b/db/325c6d7312d2200251c52323878281045aaffcb5586612296484e4280eaa/azure_core-1.41.0-py3-none-any.whl",
+    "sha256": "522b4011e8180b1a3dcd2024396a4e7fe9ac37fb8597db47163d230b5efe892d",
+    "file": "azure_core-1.41.0-py3-none-any.whl"
+  },
+  {
+    "name": "azure-storage-blob",
+    "version": "12.31.1",
+    "url": "https://files.pythonhosted.org/packages/1a/93/b9f0dc477827887aef64012946bdba65e9aad67084ad38044661a72fe47d/azure_storage_blob-12.31.1-py3-none-any.whl",
+    "sha256": "9e012d5f4ab658b7cb8a4581329d7a7aa2bf5f39b4d63baeefaae7f9e90fe6f0",
+    "file": "azure_storage_blob-12.31.1-py3-none-any.whl"
+  },
+  {
+    "name": "et-xmlfile",
+    "version": "2.0.0",
+    "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
+    "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+    "file": "et_xmlfile-2.0.0-py3-none-any.whl"
+  },
+  {
+    "name": "isodate",
+    "version": "0.7.2",
+    "url": "https://files.pythonhosted.org/packages/15/aa/0aca39a37d3c7eb941ba736ede56d689e7be91cab5d9ca846bde3999eba6/isodate-0.7.2-py3-none-any.whl",
+    "sha256": "28009937d8031054830160fce6d409ed342816b543597cece116d966c6d99e15",
+    "file": "isodate-0.7.2-py3-none-any.whl"
+  },
+  {
+    "name": "loguru",
+    "version": "0.8.0",
+    "url": "https://files.pythonhosted.org/packages/c8/00/9ee7c8da7342b1a5524bca9d036f89e7d1d1e5a6345c9623763eeeac941f/loguru-0.8.0-py3-none-any.whl",
+    "sha256": "e0fba09d6f76ba2d2f4bd1757122942f5a670c702e988b5efaeab99dacba0069",
+    "file": "loguru-0.8.0-py3-none-any.whl"
+  },
+  {
+    "name": "openpyxl",
+    "version": "3.1.5",
+    "url": "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl",
+    "sha256": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+    "file": "openpyxl-3.1.5-py2.py3-none-any.whl"
+  }
+]

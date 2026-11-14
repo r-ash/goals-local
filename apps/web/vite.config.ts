@@ -26,6 +26,22 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,wasm,svg,webmanifest}'],
+        // The Pyodide assets (~40 MB) are lazy: cached on demand by the route below, not precached.
+        globIgnores: ['pyodide/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/pyodide/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'lf-pyodide',
+              cacheableResponse: { statuses: [200] },
+              // Module scripts are fetched with an Origin header; the dev/preview server sends
+              // `Vary: Origin`, which would otherwise make cached .mjs files miss.
+              matchOptions: { ignoreVary: true },
+              rangeRequests: true,
+            },
+          },
+        ],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         clientsClaim: true,
         skipWaiting: true,

@@ -13,3 +13,5 @@ services/importer
 playwright-report
 test-results
 *.md
+apps/web/public/pyodide
+packages/pyodide-import/assets

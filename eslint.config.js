@@ -12,6 +12,8 @@ export default tseslint.config(
       '**/.venv/**',
       '**/data/**',
       'vendor/**',
+      'apps/web/public/pyodide/**',
+      'packages/pyodide-import/assets/**',
       'fixtures/**',
       'playwright-report/**',
       'test-results/**',
