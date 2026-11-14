@@ -8,9 +8,12 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
-    "build:wasm": "echo \"build:wasm is implemented in issue 04\" && exit 1"
+    "build:wasm": "bash build.sh"
   },
   "devDependencies": {
     "vitest": "^5.1.0"
+  },
+  "dependencies": {
+    "@lf-local/domain": "workspace:*"
   }
 }

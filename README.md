@@ -7,7 +7,7 @@ See `CONTEXT.md` (glossary), `docs/adr/` (decisions) and `.scratch/goals-local-f
 
 - Node 24 with corepack (`corepack enable`; pnpm is pinned via `packageManager`)
 - [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched by uv)
-- Docker (only for `docker compose` and, later, `pnpm build:wasm`)
+- Docker (for `docker compose` and `pnpm build:wasm`; the build pulls `emscripten/emsdk` from Docker Hub)
 
 ## Install
 
@@ -28,7 +28,7 @@ pnpm exec playwright install chromium   # once, for e2e
 | `pnpm lint`       | eslint, prettier, tsc typecheck, ruff                                     |
 | `pnpm format`     | prettier --write                                                          |
 | `pnpm build`      | build web and TS packages                                                 |
-| `pnpm build:wasm` | build the Goals model to WASM (not yet implemented, issue 04)             |
+| `pnpm build:wasm` | build the Goals model to WASM (Docker; ~40 s) into `packages/model-wasm/build/` |
 
 Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
 installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).

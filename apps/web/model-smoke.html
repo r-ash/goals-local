@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Model smoke test</title>
+  </head>
+  <body>
+    <h1>Goals model smoke test</h1>
+    <p>Runs the WASM Goals model for the South Africa Baseline in a Web Worker.</p>
+    <p id="status">Running…</p>
+    <p>New infections in 2030: <span id="result"></span></p>
+    <p>Model run time (ms): <span id="timing"></span></p>
+    <p>Round trip incl. marshalling (ms): <span id="roundtrip"></span></p>
+    <script type="module" src="/src/smoke/modelSmoke.ts"></script>
+  </body>
+</html>

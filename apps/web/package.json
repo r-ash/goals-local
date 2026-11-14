@@ -12,7 +12,10 @@
   },
   "dependencies": {
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "@lf-local/domain": "workspace:*",
+    "@lf-local/model-wasm": "workspace:*",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

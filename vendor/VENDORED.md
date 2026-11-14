@@ -11,7 +11,7 @@
 
 ### Local patches
 
-None yet. If you patch anything under `vendor/leapfrog-core/` (e.g. for Emscripten), list each change here with a one-line reason.
+None (issue 03: the WASM build compiles the vendored headers unmodified; `packages/model-wasm/cpp/shim/nanobind` is a stand-in for nanobind so the generated `py_interface` adapters compile under Emscripten). If you patch anything under `vendor/leapfrog-core/` (e.g. for Emscripten), list each change here with a one-line reason.
 
 ## fixtures/pjnz
 

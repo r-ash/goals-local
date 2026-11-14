@@ -2,3 +2,5 @@
 export const PACKAGE_NAME = '@lf-local/domain';
 export * from './baseline';
 export * from './inputSeries';
+export * from './model';
+export * from './indicators';
