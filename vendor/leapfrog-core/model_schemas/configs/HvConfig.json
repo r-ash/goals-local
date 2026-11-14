@@ -1,0 +1,867 @@
+{
+  "name": "Hv",
+  "long_name": "Goals",
+  "namespace": "hv",
+  "enable_if": "run_goals",
+  "state_space": {
+    "default": {
+      "nNS": 2,
+      "nCD4": 16,
+      "nCD4p": 9,
+      "nCD4a": 7,
+      "nRG": 17,
+      "nRG1": 9,
+      "nRG_inf": 10,
+      "nVAC": 4,
+      "nHIV": 6,
+      "nART": 3,
+      "pIDX_24to35": 2,
+      "pAges5Yrs": 17,
+      "rRG_TOTAL": 11,
+      "rRG_ART": 10,
+      "rRG_MSM_F3": 18,
+      "rRG_DUR": 2,
+      "vVAC_NO_PROT": 5,
+      "vVAC_NUM_PARS": 5,
+      "vVAC_NUM_EFFECTS": 5,
+      "vVAC_NUM_ACTTYPE": 2,
+      "vVAC_NUM_COVTYPE": 2,
+      "hCD4_ALL_HIV": 17,
+      "hCD4_LT50": 7,
+      "hHIV_Cats": 5,
+      "nINF": 4,
+      "nPOC":2,
+      "nHVINF":2,
+      "nIntervn":43,
+      "nIntervnRN":57,
+      "nPREP":9,
+      "nPREPIntervn":9,
+      "nPREPRG":10,
+      "RN_DurationMonths": 4,
+      "nCure" : 6,
+      "nMAX_BEHAV_INTVN" :18,
+      "nMAX_BEHAV_IMPACTS" : 23,
+      "nRNPopSizes":35,
+      "nRG_VMM":4,
+      "nEligART":3,
+      "nIMP_DATA":2,
+      "nCOV":2,
+      "nIMPACTS":2
+
+
+    }
+  },
+
+
+  "pars": {
+
+    "goals_base_year_idx": {
+      "num_type": "int"
+    },
+
+    "epi_start_year": {
+      "num_type": "int"
+    },
+
+     "epi_months_in_primary": {
+      "num_type": "real_type"
+    },
+
+
+    "b_balance_sex_acts": {
+      "num_type": "int"
+    },
+
+    "epi_initial_pulse": {
+      "num_type": "real_type"
+    },
+
+    "b_condom_prop": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG", "opts.proj_steps"]
+    },
+
+    "b_behav_properties": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG", "SS::rRG_DUR"]
+    },
+
+   "b_sex_acts": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG", "opts.proj_steps"]
+    },
+
+    "b_num_partners": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG", "opts.proj_steps"]
+    },
+
+    "b_incr_recruit": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS", "SS::rRG_TOTAL-1"]
+    },
+
+
+    "b_married_prop": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG"]
+    },
+
+    "b_age_first_sex": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS", "opts.proj_steps"]
+    },
+
+    "b_idu_share_prop": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+
+    "epi_infectiousness": {
+      "num_type": "real_type",
+       "dims": ["SS::nINF"]
+    },
+
+    "epi_inf_mult_art": {
+      "num_type": "real_type",
+       "dims": ["opts.proj_steps"]
+    },
+
+    "out_new_inf": {
+      "num_type": "real_type",
+       "dims": ["SS::nNS","SS::nRG_inf","SS::nVAC","opts.proj_steps"]
+    },
+
+     "epi_transm_mult_M": {
+      "num_type": "real_type"
+    },
+
+     "epi_transm_hiv_F": {
+      "num_type": "real_type"
+    },
+
+    "epi_transm_sti_mult": {
+      "num_type": "real_type"
+    },
+
+    "epi_transm_mult_MSM": {
+      "num_type": "real_type"
+    },
+
+     "epi_condom_effect": {
+      "num_type": "real_type"
+    },
+
+    "epi_redwhen_circum": {
+      "num_type": "real_type",
+       "dims": ["SS::nHVINF"]
+    },
+
+    "epi_sti_prev": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","opts.proj_steps"]
+    },
+
+     "b_foi_idu": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS", "opts.proj_steps"]
+    },
+
+     "prep_cov": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS","SS::nRG1","opts.proj_steps"]
+    },
+
+     "prep_method_mix": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS","SS::nPREPRG","SS::nPREP+1","opts.proj_steps"]
+    },
+
+   "prep_effectiveness": {
+      "num_type": "real_type",
+      "dims": ["SS::nPREP+1",  "SS::RN_DurationMonths"]
+    },
+
+
+    "rn_cure_effect": {
+      "num_type": "real_type",
+      "dims": ["SS::nCure"]
+    },
+
+    "rn_cure_coverage_rg": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","opts.proj_steps"]
+    },
+
+    "rn_cure_coverage_all": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_cure_coverage_children": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_cure_coverage_type": {
+      "num_type": "int"
+    },
+
+     "rn_cure_coverage_neonates": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_cure_effect_neonates": {
+      "num_type": "real_type"
+    },
+
+    "rn_vmm_effect": {
+      "num_type": "real_type"
+    },
+
+    "rn_vmm_coverage_rg": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG_VMM","opts.proj_steps"]
+    },
+
+    "rn_vmm_coverage_all": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_vmm_coverage_type": {
+      "num_type": "int"
+    },
+
+    "rn_coverage": {
+      "num_type": "real_type",
+      "dims": ["SS::nIntervnRN", "opts.proj_steps"]
+    },
+
+    "rn_poc_cov": {
+      "num_type": "real_type",
+      "dims": ["SS::nPOC", "opts.proj_steps"]
+    },
+
+    "rn_poc_effect": {
+      "num_type": "real_type",
+      "dims": ["SS::nPOC"]
+    },
+
+    "rn_ahd_treat_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_ahd_treat_reduc_mort": {
+      "num_type": "real_type"
+    },
+
+    "rn_vac_params": {
+      "num_type": "real_type",
+      "dims": ["SS::vVAC_NUM_PARS"]
+    },
+
+    "rn_vac_coverage_rg": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","opts.proj_steps"]
+    },
+
+    "rn_vac_coverage_all": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "rn_vac_cov_type": {
+      "num_type": "int"
+    },
+
+    "rn_vac_targetting": {
+      "num_type": "int"
+    },
+
+    "rn_vac_type": {
+      "num_type": "int"
+    },
+
+
+    "rn_unit_costs": {
+      "num_type": "real_type",
+      "dims": ["SS::nIntervnRN", "opts.proj_steps"]
+    },
+
+    "rn_pop_sizes": {
+      "num_type": "real_type",
+      "dims": ["SS::nRNPopSizes", "opts.proj_steps"]
+    },
+
+    "hv_impact_matrix": {
+      "num_type": "real_type",
+      "dims": ["SS::nIMP_DATA+1","SS::nMAX_BEHAV_INTVN+1", "SS::nMAX_BEHAV_IMPACTS+1"]
+    },
+
+    "hv_impact_data": {
+      "num_type": "int"
+    },
+
+     "art_coverage_rg": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS", "SS::rRG_ART","opts.proj_steps"]
+    },
+
+     "pop_elig_treat": {
+      "num_type": "int",
+      "dims": ["SS::nEligART"]
+    },
+
+    "pop_elig_year": {
+      "num_type": "int",
+      "dims": ["SS::nEligART"]
+    },
+
+     "program_support_markup": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "long_act_treat_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "long_act_treat_eff_vls": {
+      "num_type": "real_type"
+    },
+
+   "long_act_treat_eff_ltfu": {
+      "num_type": "real_type"
+    },
+   
+    "art_interrupt_rate": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "therapeutic_vac_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "therapeutic_vac_duration": {
+      "num_type": "real_type"
+    },
+
+    "therapeutic_vac_reduce_inf": {
+      "num_type": "real_type"
+    },
+
+    "therapeutic_vac_reduce_mort": {
+      "num_type": "real_type"
+    },
+
+    "func_cure_HR_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "func_cure_LR_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "func_cure_children_cov": {
+      "num_type": "real_type",
+      "dims": ["opts.proj_steps"]
+    },
+
+    "func_cure_reduce_inf": {
+      "num_type": "real_type"
+    },
+
+    "func_cure_reduce_mort": {
+      "num_type": "real_type"
+    },
+
+    "func_cure_duration": {
+      "num_type": "real_type"
+    }
+
+  },
+
+  "intermediate": {
+
+   "b_riskgroup_proportions": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","SS::nNS"]
+    },
+
+    "b_behave_change_rate": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","SS::nNS"]
+    },
+
+    "i_condom_prop": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG"]
+    },
+
+
+    "i_num_partners": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG"]
+    },
+
+    "i_age_first_sex": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "i_idu_share_prop": {
+      "num_type": "real_type"
+    },
+
+
+    "dp_totpop_1549": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+
+     "migration_rate": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+
+    "dp_totpop_deaths_background": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "background_death_rate": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+     "deaths_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV", "SS::nCD4a","SS::nNS"]
+    },
+
+
+    "dp_entrants_age_15": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV", "SS::nCD4p","SS::nNS"]
+    },
+
+   "rate_aging_50": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV", "SS::nCD4","SS::nNS"]
+    },
+
+    "hiv_stage_exits": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC","SS::nRG","SS::nCD4p","SS::nNS"]
+    },
+
+     "hiv_stage_progressors": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC","SS::nCD4p","SS::nNS"]
+    },
+
+    "art_stage_exits": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC","SS::nRG","SS::nCD4a","SS::nNS"]
+    },
+
+     "stage_entrants": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC","SS::nRG","SS::nCD4","SS::nNS"]
+    },
+
+    "migrants": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC","SS::nRG","SS::nCD4","SS::nNS"]
+    },
+
+    "new_vaccinations": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","SS::nCD4","SS::nNS"]
+    },
+
+
+    "hiv_mu": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS" ]
+    },
+
+    "hiv_mu_excess": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS" ]
+    },
+
+     "hiv_lambda": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS" ]
+    },
+
+    "art_alpha": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4","SS::nNS"]
+    },
+
+    "art_alpha_excess": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4","SS::nNS"]
+    },
+
+    "AHD_Tx_Impact": {
+      "num_type": "real_type"
+    },
+
+    "alpha_mult": {
+      "num_type": "real_type"
+    },
+
+    "dp_hiv_cd4_mort_no_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS"]
+    },
+
+    "dp_hiv_cd4_mort_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4a","SS::nNS"]
+    },
+
+    "dp_hiv_cd4_progression": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS"]
+    },
+
+
+    "dp_aging_50": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV", "SS::nCD4p","SS::nNS"]
+    },
+
+
+    "dp_pop_sex_age_hiv": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV","SS::nNS"]
+    },
+
+    "dp_pop_1549": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "pop_1549": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "dp_pop_1549_hiv": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS"]
+    },
+
+     "dp_pop_1549_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p","SS::nNS"]
+    },
+
+     "dp_aging_denom_1549": {
+      "num_type": "real_type",
+      "dims": ["SS::nHIV","SS::nCD4p","SS::nNS" ]
+    },
+
+     "vac_params": {
+      "num_type": "real_type",
+      "dims": ["SS::vVAC_NUM_PARS"]
+    },
+
+    "vac_effect": {
+      "num_type": "real_type",
+      "dims": ["SS::vVAC_NUM_ACTTYPE","SS::vVAC_NUM_PARS"]
+    },
+
+    "prep_effect": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG","SS::nNS"]
+    },
+
+    "r_mult": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG+1","SS::nNS+1"]
+    },
+
+
+    "pop_art_adults": {
+      "num_type": "real_type"
+    },
+
+    "pop_art_children": {
+      "num_type": "real_type"
+    },
+
+    "pop_hivpos_adults": {
+      "num_type": "real_type"
+    },
+
+    "pop_hivpos_children": {
+      "num_type": "real_type"
+    },
+
+    "pop_art_adults_ahd": {
+      "num_type": "real_type"
+    },
+
+    "pop_art_children_ahd": {
+      "num_type": "real_type"
+    },
+
+    "pop_hivpos_adults_ahd": {
+      "num_type": "real_type"
+    },
+
+    "pop_hivpos_children_ahd": {
+      "num_type": "real_type"
+    },
+
+     "adj_coverage_base_yr": {
+      "num_type": "real_type",
+      "dims": ["SS::nMAX_BEHAV_INTVN+1"]
+    },
+
+     "adj_coverage": {
+      "num_type": "real_type",
+      "dims": ["SS::nMAX_BEHAV_INTVN+1"]
+    },
+
+     "adj_coverage_prod": {
+      "num_type": "real_type",
+      "dims": ["SS::nMAX_BEHAV_IMPACTS+1"]
+    },
+
+    "cure_avg_cov_adults_impact": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "cure_avg_cov_adults": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+    "func_cure_impact_inf": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG1","SS::nNS"]
+    },
+
+    
+    "func_cure_impact_mort_all": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS"]
+    },
+
+     "func_cure_impact_mort_rg": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG1","SS::nNS"]
+    },
+
+    "func_cure_child_impact_mort": {
+      "num_type": "real_type"
+    }
+
+  },
+
+  "state": {
+
+
+   "total_population": {
+      "num_type": "real_type"
+    },
+
+    "total_population_dp": {
+      "num_type": "real_type"
+    },
+
+   "adults": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nCD4+1","SS::nNS+1"]
+    },
+
+    "adults_ts": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nCD4+1","SS::nNS+1"]
+    },
+
+    "deaths": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nCD4+1","SS::nNS+1"]
+    },
+
+    "total_deaths": {
+      "num_type": "real_type"
+    },
+
+    "total_deaths_hiv": {
+      "num_type": "real_type"
+    },
+
+    "deaths_hiv": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nCD4+1","SS::nNS+1"]
+    },
+
+    "new_infections": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nNS+1"]
+    },
+
+    "total_new_infections": {
+      "num_type": "real_type"
+    },
+
+
+    "new_infections_dp": {
+      "num_type": "real_type"
+    },
+
+    "incidence_goals": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS+1"]
+    },
+
+
+    "new_infections_goals": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS+1"]
+    },
+
+
+    "prevalence": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG+1","SS::nNS+1"]
+    },
+
+    "total_prevalence": {
+      "num_type": "real_type"
+    },
+
+    "newly_on_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4+1","SS::nNS+1"]
+    },
+
+    "total_on_art": {
+      "num_type": "real_type"
+    },
+
+    "total_plhiv": {
+      "num_type": "real_type"
+    },
+
+
+     "mult_no_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p"]
+    },
+
+     "mult_art": {
+      "num_type": "real_type",
+      "dims": ["SS::nCD4p"]
+    },
+
+
+     "new_inf_vrs": {
+      "num_type": "real_type",
+      "dims": ["SS::nVAC+1","SS::nRG+1","SS::nNS+1"]
+    },
+
+     "new_inf_s": {
+      "num_type": "real_type",
+      "dims": ["SS::nNS+1"]
+    },
+
+    "num_people_reached": {
+      "num_type": "real_type",
+      "dims": ["SS::nIntervnRN+4"]
+    },
+
+    "resources_required": {
+      "num_type": "real_type",
+      "dims": ["SS::nIntervnRN+4"]
+    },
+
+    "new_inf_scale_factor" :{
+      "num_type": "real_type",
+       "dims": ["SS::nNS+1"]
+    },
+
+    "total_new_vaccinations": {
+      "num_type": "real_type"
+    },
+
+    "total_vaccinated": {
+      "num_type": "real_type"
+    },
+
+    "total_15HIVp": {
+      "num_type": "real_type",
+       "dims": ["SS::nNS+1"]
+    },
+
+      "total_15HIVn": {
+      "num_type": "real_type",
+       "dims": ["SS::nNS+1"]
+    },
+
+    "prop_func_cured_HR": {
+      "num_type": "real_type",
+      "dims": ["SS::nCOV", "SS::nIMPACTS"]
+    },
+
+    "prop_func_cured_LR": {
+      "num_type": "real_type",
+      "dims": ["SS::nCOV", "SS::nIMPACTS"]
+    },
+
+    "prop_func_cured_children": {
+      "num_type": "real_type",
+      "dims": ["SS::nCOV", "SS::nIMPACTS"]
+    },
+
+    "prop_therapeutically_vaccinated": {
+      "num_type": "real_type",
+       "dims": ["SS::nCOV", "SS::nIMPACTS" ]
+    },
+
+    "cured_pop": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG+1","SS::nNS+1"]
+    },
+
+    "cured_prop": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG+1","SS::nNS+1"]
+    },
+
+    "cured_prop_all": {
+      "num_type": "real_type"
+    },
+
+     "pop_hiv_neg": {
+      "num_type": "real_type",
+      "dims": ["SS::nRG+1","SS::nNS+1"]
+    },
+
+    
+    "total_new_cures": {
+      "num_type": "real_type"
+    }
+
+  }
+}

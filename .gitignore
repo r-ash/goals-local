@@ -1,0 +1,30 @@
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.env
+*.log
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Sync server storage
+data/
+
+# WASM build output (rebuilt from vendor/leapfrog-core)
+packages/model-wasm/build/
+
+# Fixtures: only the already-public SouthAfrica file is committed
+fixtures/pjnz/*
+!fixtures/pjnz/SouthAfrica.PJNZ
+
+# Weekend run logs
+.scratch/**/run-log/
