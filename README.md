@@ -33,6 +33,20 @@ pnpm exec playwright install chromium   # once, for e2e
 Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
 installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).
 
+## Importer and reference outputs
+
+`POST http://localhost:8000/import` (multipart field `file`) turns a Goals PJNZ into a gzipped
+Baseline (`application/octet-stream`; metadata also in the `X-Baseline-Metadata` header). The
+format is defined in `packages/domain/src/baseline.ts` and mirrored in
+`services/importer/src/importer/baseline.py`.
+
+```sh
+cd services/importer
+uv run python -m importer.reference   # regenerate fixtures/reference/*.json.gz (native model)
+uv run python -m importer.demo        # demo-fixture survey, see fixtures/README.md
+uv run python -m tests.golden         # regenerate the cross-language golden Baseline (rarely)
+```
+
 ## Docker
 
 `docker compose up --build` runs sync-server and importer (web is served by `pnpm dev`).

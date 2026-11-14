@@ -29,3 +29,9 @@ fixtures/pjnz/*
 # Weekend run logs
 .scratch/**/run-log/
 .e2e-data/
+
+# Native reference outputs: only SouthAfrica is committed; regenerate the rest with
+# `cd services/importer && uv run python -m importer.reference`
+fixtures/reference/*
+!fixtures/reference/SouthAfrica.json.gz
+!fixtures/reference/SouthAfrica.baseline.gz

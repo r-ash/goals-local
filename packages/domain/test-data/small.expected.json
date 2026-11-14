@@ -1,0 +1,58 @@
+{
+  "metadata": {
+    "country": "XYZ",
+    "projectionName": "Zanzibar caf\u00e9 test",
+    "firstYear": 1970,
+    "finalYear": 1973,
+    "goalsBaseYear": 1971,
+    "sourceFilename": "small.PJNZ",
+    "importedAt": "2026-01-01T00:00:00+00:00",
+    "importerVersions": {
+      "avenir-spectrum-import-pjnz": "0.1.16",
+      "leapfrog-goals": null
+    }
+  },
+  "params": {
+    "scalar_int": {
+      "kind": "scalar",
+      "dtype": "int32",
+      "value": 7
+    },
+    "scalar_float": {
+      "kind": "scalar",
+      "dtype": "float64",
+      "value": 0.1
+    },
+    "mode": {
+      "kind": "string",
+      "value": "calendar"
+    },
+    "vec": {
+      "kind": "array",
+      "dtype": "float64",
+      "shape": [3],
+      "data": [1.5, -2.25, 3.0]
+    },
+    "mat_int": {
+      "kind": "array",
+      "dtype": "int32",
+      "shape": [2, 3],
+      "data": [1, 4, 2, 5, 3, 6]
+    },
+    "cube": {
+      "kind": "array",
+      "dtype": "float64",
+      "shape": [2, 3, 4],
+      "data": [
+        0.125, 0.625, 1.125, 1.625, 2.125, 2.625, 3.125, 3.625, 4.125, 4.625, 5.125, 5.625, 6.125,
+        6.625, 7.125, 7.625, 8.125, 8.625, 9.125, 9.625, 10.125, 10.625, 11.125, 11.625
+      ]
+    },
+    "neg_zero_and_big": {
+      "kind": "array",
+      "dtype": "float64",
+      "shape": [3],
+      "data": [-0.0, 1e300, 5e-324]
+    }
+  }
+}
