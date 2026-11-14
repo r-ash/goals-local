@@ -43,6 +43,7 @@ import { ArtCoverageEditor } from '../components/ArtCoverageEditor';
 import { PrepMixEditor } from '../components/PrepMixEditor';
 import { projectConflicts, resolveConflict, scenarioConflicts } from '../lib/conflicts';
 import { ImpactTable } from '../components/ImpactTable';
+import { ExportPjnzButton } from '../components/ExportPjnzButton';
 
 export function ProjectPage() {
   const { id = '' } = useParams();
@@ -416,6 +417,7 @@ function LoadedProject({
                   {Object.keys(sc.edits).length} edited series
                 </span>
               )}
+              <ExportPjnzButton scenario={sc} sourceFilename={m.sourceFilename} />
               <button
                 type="button"
                 className="rounded border px-2 py-1 text-sm"
