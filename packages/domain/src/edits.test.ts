@@ -3,6 +3,10 @@ import type { Baseline } from './baseline';
 import {
   applyEdits,
   listEditedSeries,
+  mixAt,
+  mixSum,
+  normaliseMix,
+  setMixFrom,
   prepCoverageWithoutMix,
   readSeries,
   reachTarget,
@@ -166,5 +170,134 @@ describe('prepCoverageWithoutMix', () => {
     const v = readSeries(b, 'prep_cov|male|lrh').map((x, y) => (y > 4 ? 0.2 : x));
     const params = applyEdits(b, { 'prep_cov|male|lrh': edit(v) });
     expect(prepCoverageWithoutMix(params, metadata, 'male', 'lrh')).toHaveLength(6); // mix is zero for this group in the synthetic Baseline
+  });
+});
+
+describe('PrEP product mix series', () => {
+  const KEY = 'prep_mix|female|mrh';
+  const years = { firstYear: 2020, finalYear: 2030, goalsBaseYear: 2024 };
+  const set = (series: number[], p: number, y: number, v: number) => (series[p * N + y] = v);
+
+  it('reads all Products x years product-major from column-major prep_method_mix', () => {
+    const b = makeBaseline();
+    const mix = (b.params.prep_method_mix as { data: Float64Array }).data;
+    mix[prepMixOffset(1, 2, 5, 7)] = 0.25; // female MRH, inject_6mo, 2027
+    const s = readSeries(b, KEY);
+    expect(s).toHaveLength(10 * N);
+    expect(s[5 * N + 7]).toBe(0.25);
+    expect(s[0 * N + 7]).toBe(1);
+    expect(readSeries(b, 'prep_mix|male|mrh').every((v) => v === 0)).toBe(true);
+  });
+
+  it('hides female MSM groups', () => {
+    const b = makeBaseline();
+    expect(() => readSeries(b, 'prep_mix|female|msm')).toThrow();
+    expect(() => readSeries(b, 'prep_mix|male|msmidu')).not.toThrow();
+  });
+
+  it('applies an Edit into the right slice of prep_method_mix without mutating the Baseline', () => {
+    const b = makeBaseline();
+    const orig = new Float64Array((b.params.prep_method_mix as { data: Float64Array }).data);
+    const v = readSeries(b, KEY);
+    for (let y = 5; y < N; y++) {
+      set(v, 0, y, 0.5);
+      set(v, 5, y, 0.5);
+    }
+    const p = applyEdits(b, { [KEY]: { values: v } });
+    const mix = (p.prep_method_mix as { data: Float64Array }).data;
+    expect(mix[prepMixOffset(1, 2, 5, 6)]).toBe(0.5);
+    expect(mix[prepMixOffset(1, 2, 0, 6)]).toBe(0.5);
+    expect(mix[prepMixOffset(1, 2, 0, 3)]).toBe(1); // history untouched
+    expect(mix[prepMixOffset(0, 2, 5, 6)]).toBe(0); // other sex untouched
+    expect(mix[prepMixOffset(1, 3, 5, 6)]).toBe(0); // other group untouched
+    expect((b.params.prep_method_mix as { data: Float64Array }).data).toEqual(orig);
+    expect(p.prep_cov).toBe(b.params.prep_cov); // coverage not copied
+  });
+
+  it('validates sums, ranges, history and length', () => {
+    const b = makeBaseline();
+    const ok = readSeries(b, KEY);
+    expect(validateEdit(b, KEY, ok)).toEqual([]);
+    const bad = [...ok];
+    set(bad, 0, 6, 0.6); // 2026: sums 60%
+    expect(validateEdit(b, KEY, bad).join()).toMatch(/2026.*sum to 100%/);
+    const hist = [...ok];
+    set(hist, 0, 2, 0.5);
+    set(hist, 5, 2, 0.5);
+    expect(validateEdit(b, KEY, hist).join()).toMatch(/2022.*cannot be edited/);
+    const neg = [...ok];
+    set(neg, 0, 8, -0.5);
+    set(neg, 1, 8, 1.5);
+    expect(validateEdit(b, KEY, neg).join()).toMatch(/2028.*between 0% and 100%/);
+    expect(validateEdit(b, KEY, ok.slice(1))[0]).toMatch(/Expected 110/);
+    // an all-zero year is allowed (coverage can be 0 there)
+    const zero = [...ok];
+    set(zero, 0, 9, 0);
+    expect(validateEdit(b, KEY, zero)).toEqual([]);
+  });
+
+  it('normaliseMix scales to 100% and leaves all-zero alone', () => {
+    expect(normaliseMix([1, 1, 0, 0, 0, 0, 0, 0, 0, 0])[0]).toBe(0.5);
+    expect(normaliseMix(new Array(10).fill(0))).toEqual(new Array(10).fill(0));
+  });
+
+  it('setMixFrom steps to the target from the year, keeping earlier years', () => {
+    const cur = readSeries(makeBaseline(), KEY);
+    const target = [0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0];
+    const out = setMixFrom(cur, years, target, 2027, false);
+    expect(mixAt(out, N, 4)).toEqual(mixAt(cur, N, 4)); // base year
+    expect(mixAt(out, N, 6)[0]).toBe(1); // 2026 kept
+    expect(mixAt(out, N, 7)[5]).toBe(0.5); // 2027
+    expect(mixAt(out, N, 10)[0]).toBe(0.5);
+    expect(validateEdit(makeBaseline(), KEY, out)).toEqual([]);
+  });
+
+  it('setMixFrom with transition blends linearly from the base-year mix and keeps sums at 100%', () => {
+    const cur = readSeries(makeBaseline(), KEY);
+    const target = [0, 0, 0, 0, 0, 1, 0, 0, 0, 0];
+    const out = setMixFrom(cur, years, target, 2028, true);
+    expect(mixAt(out, N, 5)[5]).toBeCloseTo(0.25); // 2025
+    expect(mixAt(out, N, 6)[5]).toBeCloseTo(0.5);
+    expect(mixAt(out, N, 7)[5]).toBeCloseTo(0.75);
+    expect(mixAt(out, N, 8)[5]).toBe(1);
+    expect(mixAt(out, N, 9)[0]).toBe(0);
+    for (let y = 5; y < N; y++) expect(mixSum(mixAt(out, N, y))).toBeCloseTo(1);
+  });
+
+  it('setMixFrom with transition from an all-zero base-year mix jumps to the target', () => {
+    const cur = readSeries(makeBaseline(), 'prep_mix|female|hrh');
+    const out = setMixFrom(cur, years, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0], 2028, true);
+    expect(mixAt(out, N, 5)[0]).toBe(1);
+  });
+
+  it('setMixFrom normalises the target and treats a from-year <= base year as base year + 1', () => {
+    const cur = readSeries(makeBaseline(), KEY);
+    const out = setMixFrom(cur, years, [2, 2, 0, 0, 0, 0, 0, 0, 0, 0], 2000, false);
+    expect(mixAt(out, N, 4)).toEqual(mixAt(cur, N, 4));
+    expect(mixAt(out, N, 5)[0]).toBe(0.5);
+  });
+
+  it('setEdit stores the mix series and the Edit overrides the mix in applyScenario', () => {
+    const b = makeBaseline();
+    const sc = { edits: {} as Record<string, never> } as unknown as Parameters<typeof setEdit>[0];
+    const v = setMixFrom(readSeries(b, KEY), years, [0, 0, 0, 0, 0, 1, 0, 0, 0, 0], 2025, false);
+    setEdit(sc, KEY, v);
+    const p = applyScenario(b, sc as never);
+    const mix = (p.prep_method_mix as { data: Float64Array }).data;
+    expect(mix[prepMixOffset(1, 2, 5, 10)]).toBe(1);
+    expect(mix[prepMixOffset(1, 2, 0, 10)]).toBe(0);
+  });
+
+  it('a mix Edit clears the no-mix warning', () => {
+    const b = makeBaseline();
+    const v = setMixFrom(
+      readSeries(b, 'prep_mix|female|hrh'),
+      years,
+      [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      2025,
+      false,
+    );
+    const p = applyEdits(b, { 'prep_mix|female|hrh': { values: v } });
+    expect(prepCoverageWithoutMix(p, years, 'female', 'hrh')).toEqual([]);
   });
 });

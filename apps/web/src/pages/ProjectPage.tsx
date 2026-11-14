@@ -28,6 +28,7 @@ import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
 import { IndicatorChart, SCENARIO_COLOURS, type ChartScenario } from '../components/IndicatorChart';
 import { PrepCoverageEditor } from '../components/PrepCoverageEditor';
+import { PrepMixEditor } from '../components/PrepMixEditor';
 import { ImpactTable } from '../components/ImpactTable';
 
 export function ProjectPage() {
@@ -383,22 +384,40 @@ function LoadedProject({
             date until you run it again.
           </p>
           {baseline ? (
-            <PrepCoverageEditor
-              baseline={baseline}
-              scenario={project.scenarios[editingId]}
-              onSetEdit={(key, values) =>
-                change((d) => {
-                  const sc = d.scenarios[editingId];
-                  if (sc) setEdit(sc, key, values);
-                })
-              }
-              onRevert={(key) =>
-                change((d) => {
-                  const sc = d.scenarios[editingId];
-                  if (sc) revertEdit(sc, key);
-                })
-              }
-            />
+            <>
+              <PrepCoverageEditor
+                baseline={baseline}
+                scenario={project.scenarios[editingId]}
+                onSetEdit={(key, values) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) setEdit(sc, key, values);
+                  })
+                }
+                onRevert={(key) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) revertEdit(sc, key);
+                  })
+                }
+              />
+              <PrepMixEditor
+                baseline={baseline}
+                scenario={project.scenarios[editingId]}
+                onSetEdit={(key, values) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) setEdit(sc, key, values);
+                  })
+                }
+                onRevert={(key) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) revertEdit(sc, key);
+                  })
+                }
+              />
+            </>
           ) : (
             <p role="status">Loading Baseline…</p>
           )}

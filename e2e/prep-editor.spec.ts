@@ -23,14 +23,16 @@ test.describe('PrEP coverage editor', () => {
 
     await page.getByRole('button', { name: 'Duplicate Baseline scenario' }).click();
     await page.getByRole('button', { name: 'Edit inputs of Baseline scenario (copy)' }).click();
-    await page.getByRole('button', { name: SERIES }).click();
+    await page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }).click();
     const baselineValue = await page.getByLabel('Coverage 2030').inputValue();
 
     await page.getByLabel('Reach (%)').fill('60');
     await page.getByLabel('by year').fill('2030');
     await page.getByRole('button', { name: 'Apply scale-up' }).click();
     await expect(page.getByLabel('Coverage 2030')).toHaveValue('60');
-    await expect(page.getByRole('button', { name: SERIES })).toContainText('edited');
+    await expect(
+      page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }),
+    ).toContainText('edited');
     await expect(page.getByTestId('prep-no-mix-warning')).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Run all out-of-date' }).click();
@@ -48,13 +50,17 @@ test.describe('PrEP coverage editor', () => {
     await page.waitForTimeout(500);
     await page.reload();
     await page.getByRole('button', { name: 'Edit inputs of Baseline scenario (copy)' }).click();
-    await page.getByRole('button', { name: SERIES }).click();
-    await expect(page.getByRole('button', { name: SERIES })).toContainText('edited');
+    await page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }).click();
+    await expect(
+      page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }),
+    ).toContainText('edited');
     await expect(page.getByLabel('Coverage 2030')).toHaveValue('70');
 
     // Revert -> back to Baseline
     await page.getByRole('button', { name: 'Revert to Baseline' }).click();
-    await expect(page.getByRole('button', { name: SERIES })).not.toContainText('edited');
+    await expect(
+      page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }),
+    ).not.toContainText('edited');
     await expect(page.getByLabel('Coverage 2030')).toHaveValue(baselineValue);
   });
 });
