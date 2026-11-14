@@ -16,6 +16,7 @@ import {
   validateEdit,
   yearCount,
   type Baseline,
+  type Edit,
   type Scenario,
   type Sex,
 } from '@lf-local/domain';
@@ -28,9 +29,15 @@ export interface PrepMixEditorProps {
   scenario: Pick<Scenario, 'name' | 'edits'>;
   onSetEdit: (key: string, values: number[]) => void;
   onRevert: (key: string) => void;
+  /** Conflicts in this Scenario (concurrent Edits to one series). */
+  conflicts?: EditConflict[];
+  onResolveConflict?: (key: string, edit: Edit) => void;
 }
 
 /** Series (sex x Risk group) with a product mix input; female MSM groups are hidden. */
+import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import type { EditConflict } from '../lib/conflicts';
+
 const MIX_SERIES = SEXES.flatMap((sex) =>
   PREP_RISK_GROUPS.filter((g) => g.sexes.includes(sex)).map((sex_g) => ({ sex, group: sex_g })),
 );
@@ -62,7 +69,14 @@ function ShareCell(props: { value: number; label: string; onCommit: (v: number) 
 }
 
 /** Editor for the PrEP product mix of one sex x Risk group: a years x Products table of shares. */
-export function PrepMixEditor({ baseline, scenario, onSetEdit, onRevert }: PrepMixEditorProps) {
+export function PrepMixEditor({
+  baseline,
+  scenario,
+  onSetEdit,
+  onRevert,
+  conflicts = [],
+  onResolveConflict,
+}: PrepMixEditorProps) {
   const m = baseline.metadata;
   const n = yearCount(m);
   const bi = baseYearIndex(m);
@@ -130,6 +144,7 @@ export function PrepMixEditor({ baseline, scenario, onSetEdit, onRevert }: PrepM
               </span>
               <span className="text-sm">
                 {mixSummary(key)}
+                {conflicts.some((c) => c.seriesKey === key) && <ConflictBadge />}
                 {key in scenario.edits && (
                   <span className="ml-2 rounded bg-amber-100 px-1 text-xs text-amber-900">
                     edited
@@ -146,6 +161,17 @@ export function PrepMixEditor({ baseline, scenario, onSetEdit, onRevert }: PrepM
           <h5 className="font-medium">
             Product mix: {SEX_LABEL[sel.sex]} · {sel.group.label}
           </h5>
+          {conflicts
+            .filter((c) => c.seriesKey === selKey)
+            .map((c) => (
+              <ConflictPanel
+                key={c.seriesKey}
+                conflict={c}
+                firstYear={m.firstYear}
+                productLabels={PREP_PRODUCTS.map((p) => p.label)}
+                onResolve={(edit) => onResolveConflict?.(selKey, edit)}
+              />
+            ))}
           {noMixYears.length > 0 && (
             <p
               data-testid="prep-mix-no-mix-warning"

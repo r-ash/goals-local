@@ -32,6 +32,7 @@ import { IndicatorChart, SCENARIO_COLOURS, type ChartScenario } from '../compone
 import { PrepCoverageEditor } from '../components/PrepCoverageEditor';
 import { ArtCoverageEditor } from '../components/ArtCoverageEditor';
 import { PrepMixEditor } from '../components/PrepMixEditor';
+import { projectConflicts, resolveConflict, scenarioConflicts } from '../lib/conflicts';
 import { ImpactTable } from '../components/ImpactTable';
 
 export function ProjectPage() {
@@ -91,6 +92,8 @@ function LoadedProject({
   const [running, setRunning] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const m = project.baselineMetadata;
+  const conflicts = useMemo(() => projectConflicts(project), [project]);
+  const [showConflicts, setShowConflicts] = useState(false);
 
   // Show the last Results immediately from the local cache (Out of date if inputs changed).
   const loadedFor = useRef<string | null>(null);
@@ -225,6 +228,35 @@ function LoadedProject({
       <p className="text-sm text-gray-600">
         Years {m.firstYear}–{m.finalYear} · Goals base year {m.goalsBaseYear}
       </p>
+
+      {conflicts.length > 0 && (
+        <div className="mt-2">
+          <button
+            type="button"
+            data-testid="conflicts-badge"
+            className="rounded bg-red-100 px-3 py-1 text-sm font-medium text-red-900"
+            aria-expanded={showConflicts}
+            onClick={() => setShowConflicts(!showConflicts)}
+          >
+            Conflicts ({conflicts.length})
+          </button>
+          {showConflicts && (
+            <ul aria-label="Conflicts" className="mt-2 space-y-1 text-sm">
+              {conflicts.map((c) => (
+                <li key={`${c.scenarioId}/${c.seriesKey}`}>
+                  <button
+                    type="button"
+                    className="text-blue-700 underline"
+                    onClick={() => setEditingId(c.scenarioId)}
+                  >
+                    {project.scenarios[c.scenarioId]?.name ?? c.scenarioId} — {c.seriesKey}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <ul aria-label="Scenarios" className="mt-4 space-y-2">
         {project.scenarioOrder.map((sid, i) => {
@@ -432,6 +464,13 @@ function LoadedProject({
               <PrepCoverageEditor
                 baseline={baseline}
                 scenario={project.scenarios[editingId]}
+                conflicts={scenarioConflicts(project, editingId)}
+                onResolveConflict={(key, edit) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) resolveConflict(sc, key, edit);
+                  })
+                }
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];
@@ -448,6 +487,13 @@ function LoadedProject({
               <PrepMixEditor
                 baseline={baseline}
                 scenario={project.scenarios[editingId]}
+                conflicts={scenarioConflicts(project, editingId)}
+                onResolveConflict={(key, edit) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) resolveConflict(sc, key, edit);
+                  })
+                }
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];
@@ -464,6 +510,13 @@ function LoadedProject({
               <ArtCoverageEditor
                 baseline={baseline}
                 scenario={project.scenarios[editingId]}
+                conflicts={scenarioConflicts(project, editingId)}
+                onResolveConflict={(key, edit) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) resolveConflict(sc, key, edit);
+                  })
+                }
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];

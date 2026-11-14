@@ -11,11 +11,15 @@ import {
   seriesKey,
   validateEdit,
   type Baseline,
+  type Edit,
   type Scenario,
   type Sex,
 } from '@lf-local/domain';
 
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
+import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import type { EditConflict } from '../lib/conflicts';
+
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 const keyOf = (sex: Sex) => seriesKey({ intervention: 'art_cov', sex });
 
@@ -24,6 +28,9 @@ export interface ArtCoverageEditorProps {
   scenario: Pick<Scenario, 'name' | 'edits'>;
   onSetEdit: (key: string, values: number[]) => void;
   onRevert: (key: string) => void;
+  /** Conflicts in this Scenario (concurrent Edits to one series). */
+  conflicts?: EditConflict[];
+  onResolveConflict?: (key: string, edit: Edit) => void;
 }
 
 function CoverageCell(props: {
@@ -80,6 +87,8 @@ export function ArtCoverageEditor({
   scenario,
   onSetEdit,
   onRevert,
+  conflicts = [],
+  onResolveConflict,
 }: ArtCoverageEditorProps) {
   const m = baseline.metadata;
   const bi = baseYearIndex(m);
@@ -144,6 +153,7 @@ export function ArtCoverageEditor({
               <span>{SEX_LABEL[sex]} · Adults 15+</span>
               <span>
                 {pct(vals[showYear - m.firstYear] ?? 0)}
+                {conflicts.some((c) => c.seriesKey === key) && <ConflictBadge />}
                 {key in scenario.edits && (
                   <span className="ml-2 rounded bg-amber-100 px-1 text-xs text-amber-900">
                     edited
@@ -158,6 +168,16 @@ export function ArtCoverageEditor({
       {selected && selKey && selValues && (
         <div data-testid="art-detail" className="space-y-3">
           <h5 className="font-medium">{SEX_LABEL[selected]} · Adults 15+</h5>
+          {conflicts
+            .filter((c) => c.seriesKey === selKey)
+            .map((c) => (
+              <ConflictPanel
+                key={c.seriesKey}
+                conflict={c}
+                firstYear={m.firstYear}
+                onResolve={(edit) => onResolveConflict?.(selKey, edit)}
+              />
+            ))}
           <form
             className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
