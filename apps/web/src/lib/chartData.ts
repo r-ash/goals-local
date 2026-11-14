@@ -1,5 +1,3 @@
-import type { Indicators } from '@lf-local/domain';
-
 export const CHART_START_YEAR = 2010;
 
 export interface ChartPoint {
@@ -20,8 +18,4 @@ export function chartData(
     rows.push(row);
   }
   return rows;
-}
-
-export function incidenceSeries(ind: Indicators): (number | null)[] {
-  return ind.incidence15to49;
 }

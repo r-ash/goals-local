@@ -8,6 +8,7 @@ import type { ModelRunner, ProjectDoc, RawOutputs } from '@lf-local/domain';
 import { App } from './App';
 import { createProject, importPjnz, listProjectUrls, UserFacingError } from './lib/projects';
 import { RunnerProvider } from './lib/runner';
+import { memoryResultsCache, ResultsCacheProvider } from './lib/resultsCache';
 
 const smallBaseline = new Uint8Array(
   readFileSync(resolve(__dirname, '../../../packages/domain/test-data/small.baseline.gz')),
@@ -102,5 +103,90 @@ describe('App', () => {
   it('shows an empty state with no Projects', () => {
     render(<App repo={new Repo()} Router={MemoryRouter as never} />);
     expect(screen.getByText(/No Projects on this device yet/)).toBeInTheDocument();
+  });
+
+  describe('Results', () => {
+    async function setup() {
+      const repo = new Repo();
+      const url = createProject(repo, smallBaseline);
+      const cache = memoryResultsCache();
+      const run = vi.fn<ModelRunner['run']>(async (_p, y) =>
+        fakeOutputs(y.finalYear - y.firstYear + 1),
+      );
+      const ui = () => (
+        <RunnerProvider runner={{ run }}>
+          <ResultsCacheProvider cache={cache}>
+            <App repo={repo} Router={MemoryRouter as never} />
+          </ResultsCacheProvider>
+        </RunnerProvider>
+      );
+      const view = render(ui());
+      const projects = await screen.findByRole('list', { name: 'Projects' });
+      await userEvent.click(projects.querySelector('a')!);
+      return { repo, url, cache, run, ui, view };
+    }
+    const editFirstScenario = async (repo: Repo, url: never, values: number[]) => {
+      const handle = await repo.find<ProjectDoc>(url);
+      handle.change((d) => {
+        d.scenarios[d.scenarioOrder[0]!]!.edits['art_cov|male'] = {
+          values,
+          editedBy: 't',
+          editedAt: 'now',
+        };
+      });
+    };
+
+    it('shows five Indicator charts after Run', async () => {
+      await setup();
+      await userEvent.click(await screen.findByRole('button', { name: 'Run' }));
+      for (const id of [
+        'new-infections-chart',
+        'incidence-chart',
+        'prevalence-chart',
+        'art-chart',
+        'aids-deaths-chart',
+      ])
+        await waitFor(() => expect(screen.getByTestId(id)).toBeInTheDocument());
+    });
+
+    it('marks Results Out of date after an Edit, and Run clears it', async () => {
+      const { repo, url } = await setup();
+      expect(await screen.findByText('No Results yet')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+      expect(await screen.findByText('Results up to date')).toBeInTheDocument();
+      await editFirstScenario(repo, url as never, [0.5, 0.6]);
+      expect(await screen.findByText('Results out of date')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Run all out-of-date' }));
+      expect(await screen.findByText('Results up to date')).toBeInTheDocument();
+    });
+
+    it('shows cached Results on reopening without running, Out of date if inputs changed', async () => {
+      const { repo, url, ui, view, run } = await setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+      await screen.findByText('Results up to date');
+      view.unmount();
+      render(ui());
+      await userEvent.click(
+        (await screen.findByRole('list', { name: 'Projects' })).querySelector('a')!,
+      );
+      expect(await screen.findByText('Results up to date')).toBeInTheDocument();
+      expect(screen.getByTestId('incidence-chart')).toBeInTheDocument();
+      expect(run).toHaveBeenCalledTimes(1);
+      await editFirstScenario(repo, url as never, [0.9]);
+      expect(await screen.findByText('Results out of date')).toBeInTheDocument();
+      expect(screen.getByTestId('incidence-chart')).toBeInTheDocument();
+    });
+
+    it('never puts Results into any Automerge document', async () => {
+      const { repo, url } = await setup();
+      await userEvent.click(screen.getByRole('button', { name: 'Run' }));
+      await screen.findByText('Results up to date');
+      const project = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
+      const baselineDoc = (await repo.find(project.baselineDocUrl as never)).doc();
+      for (const doc of [project, baselineDoc]) {
+        const json = JSON.stringify(doc);
+        expect(json).not.toMatch(/incidence|indicators|newInfections|aidsDeaths|numberOnArt/);
+      }
+    });
   });
 });

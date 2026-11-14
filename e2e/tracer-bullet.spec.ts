@@ -12,10 +12,10 @@ async function upload(page: Page, file: string) {
 }
 
 async function runAndCheckChart(page: Page) {
-  await page.getByRole('button', { name: 'Run' }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await expect(page.getByTestId('incidence-chart')).toBeVisible({ timeout: 60_000 });
   // 2010..2050 inclusive = 41 points
-  await expect(page.locator('.recharts-line-dot')).toHaveCount(41);
+  await expect(page.getByTestId('incidence-chart').locator('.recharts-line-dot')).toHaveCount(41);
 }
 
 test.describe('tracer bullet: PJNZ -> local Project -> Run -> chart', () => {
@@ -32,15 +32,17 @@ test.describe('tracer bullet: PJNZ -> local Project -> Run -> chart', () => {
 
   test('the Project is still listed and openable after a reload', async ({ page }) => {
     await upload(page, SA_PJNZ);
-    await expect(page.getByRole('button', { name: 'Run' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible({
+      timeout: 60_000,
+    });
     await page.goto('/');
     await page.reload();
     const list = page.getByRole('list', { name: 'Projects' });
     await expect(list.getByRole('link')).toHaveCount(1);
     await list.getByRole('link').first().click();
-    await expect(page.getByRole('button', { name: 'Run' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Run' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
   });
 
   test('works offline after the Project exists: reload, open, Run', async ({ page, context }) => {
