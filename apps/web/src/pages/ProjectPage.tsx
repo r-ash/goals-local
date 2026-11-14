@@ -10,6 +10,8 @@ import {
   duplicateScenario,
   effectiveReferenceId,
   renameScenario,
+  revertEdit,
+  setEdit,
   setReferenceScenario,
   inputHash,
   resultsStatus,
@@ -25,6 +27,7 @@ import { useRunner } from '../lib/runner';
 import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
 import { IndicatorChart, SCENARIO_COLOURS, type ChartScenario } from '../components/IndicatorChart';
+import { PrepCoverageEditor } from '../components/PrepCoverageEditor';
 import { ImpactTable } from '../components/ImpactTable';
 
 export function ProjectPage() {
@@ -65,6 +68,7 @@ function LoadedProject({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
   const runner = useRunner();
@@ -267,6 +271,20 @@ function LoadedProject({
               <button
                 type="button"
                 className="rounded border px-2 py-1 text-sm"
+                aria-label={`Edit inputs of ${sc.name}`}
+                aria-expanded={editingId === sid}
+                onClick={() => setEditingId(editingId === sid ? null : sid)}
+              >
+                Edit inputs
+              </button>
+              {Object.keys(sc.edits).length > 0 && (
+                <span className="text-xs text-gray-600">
+                  {Object.keys(sc.edits).length} edited series
+                </span>
+              )}
+              <button
+                type="button"
+                className="rounded border px-2 py-1 text-sm"
                 aria-label={`Rename ${sc.name}`}
                 onClick={() => {
                   setRenaming(sid);
@@ -356,6 +374,35 @@ function LoadedProject({
         >
           Run all out-of-date
         </button>
+      )}
+      {editingId && project.scenarios[editingId] && (
+        <section aria-label="Scenario inputs" className="mt-4 rounded border p-3">
+          <h3 className="text-lg font-semibold">Edit inputs</h3>
+          <p className="text-sm text-gray-600">
+            Editing Scenario “{project.scenarios[editingId].name}”. Edits make its Results out of
+            date until you run it again.
+          </p>
+          {baseline ? (
+            <PrepCoverageEditor
+              baseline={baseline}
+              scenario={project.scenarios[editingId]}
+              onSetEdit={(key, values) =>
+                change((d) => {
+                  const sc = d.scenarios[editingId];
+                  if (sc) setEdit(sc, key, values);
+                })
+              }
+              onRevert={(key) =>
+                change((d) => {
+                  const sc = d.scenarios[editingId];
+                  if (sc) revertEdit(sc, key);
+                })
+              }
+            />
+          ) : (
+            <p role="status">Loading Baseline…</p>
+          )}
+        </section>
       )}
       {error && (
         <p role="alert" className="mt-2 rounded bg-red-50 p-2 text-red-800">

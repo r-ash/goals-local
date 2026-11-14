@@ -1,4 +1,5 @@
 import type { Baseline, BaselineMetadata, ParamValue } from './baseline';
+import { applyEdits } from './edits';
 
 /** An Edit replaces one whole Input series in a Scenario (ADR-0002). Added by issue 08+. */
 export interface Edit {
@@ -65,14 +66,10 @@ export function defaultProjectName(m: BaselineMetadata): string {
   return m.projectionName.trim() || m.country.trim() || m.sourceFilename;
 }
 
-/**
- * Model parameters for a Scenario: the Baseline plus the Scenario's Edits. Until Edits are
- * implemented (issue 08) a Scenario's parameters are the Baseline's.
- */
+/** Model parameters for a Scenario: the Baseline plus the Scenario's Edits. */
 export function applyScenario(
   baseline: Baseline,
   scenario: Pick<Scenario, 'edits'>,
 ): Record<string, ParamValue> {
-  void scenario; // Edits are applied from issue 08
-  return { ...baseline.params };
+  return applyEdits(baseline, scenario.edits);
 }
