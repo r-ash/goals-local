@@ -4,6 +4,7 @@ import { useRepo, useDocument } from '@automerge/automerge-repo-react-hooks';
 import type { AutomergeUrl } from '@automerge/automerge-repo';
 import type { ProjectDoc } from '@lf-local/domain';
 import { createProjectFromPjnz, listProjectUrls, UserFacingError } from '../lib/projects';
+import { importProjectFile } from '../lib/projectFile';
 import { projectPath } from '../lib/routes';
 
 function ProjectRow({ url }: { url: AutomergeUrl }) {
@@ -29,6 +30,7 @@ export function ProjectList() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
@@ -47,6 +49,22 @@ export function ProjectList() {
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
+    }
+  }
+
+  async function onProjectFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    try {
+      const url = await importProjectFile(repo, new Uint8Array(await file.arrayBuffer()));
+      setUrls(listProjectUrls());
+      navigate(projectPath(url));
+    } catch (e) {
+      setError(
+        e instanceof UserFacingError ? e.message : 'Something went wrong while opening this file.',
+      );
+    } finally {
+      if (fileInput.current) fileInput.current.value = '';
     }
   }
 
@@ -71,6 +89,22 @@ export function ProjectList() {
             {error}
           </p>
         )}
+      </div>
+      <div className="mt-4">
+        <label className="block text-sm font-medium" htmlFor="lfproj-open">
+          Open Project file
+        </label>
+        <input
+          id="lfproj-open"
+          ref={fileInput}
+          type="file"
+          accept=".lfproj"
+          onChange={(e) => void onProjectFile(e.target.files?.[0])}
+        />
+        <p className="text-sm text-gray-600">
+          Works offline. If this Project is already on this device, the file&apos;s changes are
+          merged into it.
+        </p>
       </div>
       {urls.length === 0 ? (
         <p className="mt-6 text-gray-600">No Projects on this device yet.</p>

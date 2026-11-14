@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useDocument } from '@automerge/automerge-repo-react-hooks';
+import { useDocument, useRepo } from '@automerge/automerge-repo-react-hooks';
 import {
   addScenario,
   applyScenario,
@@ -25,6 +25,7 @@ import { projectUrlFromParam } from '../lib/routes';
 import { decodeBaselineDoc, registerProject } from '../lib/projects';
 import { useDisplayName } from '../lib/displayName';
 import { shareLink } from '../lib/share';
+import { downloadBytes, exportProjectFile, projectFileName } from '../lib/projectFile';
 import { useRunner } from '../lib/runner';
 import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
@@ -79,6 +80,19 @@ function LoadedProject({
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const repo = useRepo();
+  const [fileError, setFileError] = useState<string | null>(null);
+  async function onDownloadFile() {
+    setFileError(null);
+    try {
+      downloadBytes(
+        await exportProjectFile(repo, projectUrlFromParam(projectId)),
+        projectFileName(project.name),
+      );
+    } catch {
+      setFileError('Could not create the Project file.');
+    }
+  }
   const { editor } = useDisplayName();
   const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
@@ -199,6 +213,18 @@ function LoadedProject({
         >
           Share
         </button>
+        <button
+          type="button"
+          className="ml-2 rounded border px-3 py-1 text-sm"
+          onClick={() => void onDownloadFile()}
+        >
+          Download Project file
+        </button>
+        {fileError && (
+          <span role="alert" className="ml-2 text-red-800">
+            {fileError}
+          </span>
+        )}
       </p>
       {sharing && (
         <div className="mt-2 rounded border p-3 text-sm" aria-label="Share this Project">
