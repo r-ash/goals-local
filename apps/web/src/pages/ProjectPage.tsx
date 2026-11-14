@@ -5,7 +5,10 @@ import {
   addScenario,
   applyScenario,
   computeIndicators,
+  csvFileName,
   defaultImpactPeriods,
+  impactToCsv,
+  resultsToCsv,
   deleteScenario,
   duplicateScenario,
   effectiveReferenceId,
@@ -25,7 +28,12 @@ import { projectUrlFromParam } from '../lib/routes';
 import { decodeBaselineDoc, registerProject } from '../lib/projects';
 import { useDisplayName } from '../lib/displayName';
 import { shareLink } from '../lib/share';
-import { downloadBytes, exportProjectFile, projectFileName } from '../lib/projectFile';
+import {
+  downloadBytes,
+  downloadText,
+  exportProjectFile,
+  projectFileName,
+} from '../lib/projectFile';
 import { useRunner } from '../lib/runner';
 import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
@@ -178,6 +186,29 @@ function LoadedProject({
     }
   }
 
+  const hasAnyResults = project.scenarioOrder.some((sid) => results[sid]);
+  function onDownloadCsv() {
+    const date = new Date().toISOString().slice(0, 10);
+    const scs = project.scenarioOrder.flatMap((sid) => {
+      const sc = project.scenarios[sid];
+      return sc
+        ? [{ id: sid, name: sc.name, status: statusOf(sid), indicators: results[sid]?.indicators }]
+        : [];
+    });
+    const opts = {
+      projectName: project.name,
+      exportDate: date,
+      firstYear: m.firstYear,
+      finalYear: m.finalYear,
+    };
+    downloadText(resultsToCsv(scs, opts), csvFileName(project.name, 'results', date));
+    if (scs.length > 1) {
+      downloadText(
+        impactToCsv(scs, referenceId, defaultImpactPeriods(m.finalYear), opts),
+        csvFileName(project.name, 'impact', date),
+      );
+    }
+  }
   const busy = running.length > 0;
   const anyOutOfDate = project.scenarioOrder.some((sid) => statusOf(sid) === 'out-of-date');
   const chartScenarios: ChartScenario[] = project.scenarioOrder.flatMap((sid, i) => {
@@ -569,6 +600,15 @@ function LoadedProject({
       )}
 
       <h3 className="mt-6 text-lg font-semibold">Results</h3>
+      <button
+        type="button"
+        className="mt-1 rounded border px-3 py-1 text-sm disabled:opacity-50"
+        disabled={!hasAnyResults}
+        title="Results for all Scenarios (plus Impact when there are several), as CSV"
+        onClick={onDownloadCsv}
+      >
+        Download CSV
+      </button>
       {chartScenarios.length === 0 ? (
         <p className="mt-2 text-gray-600">Run a Scenario to see its Results.</p>
       ) : (
