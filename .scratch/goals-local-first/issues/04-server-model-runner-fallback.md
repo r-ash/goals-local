@@ -1,6 +1,6 @@
 # 04 — FALLBACK ONLY: server-side ModelRunner
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 03 being parked (`ready-for-human`). **If issue 03 is done, skip this issue: set `Status: wontfix` with comment "WASM succeeded".**
 
 ## What to build
@@ -17,3 +17,5 @@ Only so that later slices can proceed when WASM failed (ADR-0001 fallback, agree
 - [ ] Web app can obtain Results through `ServerModelRunner` (unit test with a mocked fetch + one Playwright test against the real service).
 
 ## Comments
+
+Skipped by the run: WASM (issue 03) succeeded.
