@@ -42,7 +42,7 @@ test.describe('Results: Indicators, Run, Out of date, local cache', () => {
         window as unknown as {
           __lfTest: { addEdit(i: number, k: string, v: number[]): Promise<void> };
         }
-      ).__lfTest.addEdit(0, 'art_cov|male', [0.5]),
+      ).__lfTest.addEdit(0, 'art_cov|male', Array(81).fill(0.5)),
     );
     await expect(page.getByText('Results out of date')).toBeVisible();
     await expect(page.getByTestId('incidence-chart')).toBeVisible(); // old Results still shown

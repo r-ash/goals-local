@@ -9,12 +9,16 @@ import {
   setMixFrom,
   prepCoverageWithoutMix,
   readSeries,
+  ART_UNAVAILABLE_REASON,
+  artCoverageAvailable,
+  artEditableBaseline,
+  reachArtTarget,
   reachTarget,
   revertEdit,
   setEdit,
   validateEdit,
 } from './edits';
-import { prepCovOffset, prepMixOffset } from './inputSeries';
+import { artOffset, prepCovOffset, prepMixOffset } from './inputSeries';
 import { applyScenario } from './project';
 
 const metadata = {
@@ -299,5 +303,125 @@ describe('PrEP product mix series', () => {
     );
     const p = applyEdits(b, { 'prep_mix|female|hrh': { values: v } });
     expect(prepCoverageWithoutMix(p, years, 'female', 'hrh')).toEqual([]);
+  });
+});
+
+describe('ART coverage series', () => {
+  const KEY = 'art_cov|female';
+  // female: numbers (isperc 0) through 2023, 40% in 2024 (base year) and after; male all numbers to 2025 then 70%
+  function artBaseline(option = 0): Baseline {
+    const b = makeBaseline();
+    const num = new Float64Array(2 * N);
+    const perc = new Int32Array(2 * N);
+    for (let y = 0; y < N; y++) {
+      num[artOffset(1, y)] = y < 4 ? 1000 + y : 0.4;
+      perc[artOffset(1, y)] = y < 4 ? 0 : 1;
+      num[artOffset(0, y)] = y < 6 ? 500 : 0.7;
+      perc[artOffset(0, y)] = y < 6 ? 0 : 1;
+    }
+    return {
+      metadata,
+      params: {
+        ...b.params,
+        art15plus_num: { kind: 'array', dtype: 'float64', shape: [2, N], data: num },
+        art15plus_isperc: { kind: 'array', dtype: 'int32', shape: [2, N], data: perc },
+        art_entry_option: { kind: 'scalar', dtype: 'int32', value: option },
+      },
+    };
+  }
+
+  it('reads one series per sex from column-major art15plus_num', () => {
+    const b = artBaseline();
+    expect(readSeries(b, KEY)).toEqual([1000, 1001, 1002, 1003, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4]);
+    expect(readSeries(b, 'art_cov|male')[0]).toBe(500);
+    expect(() => readSeries(b, 'art_cov|female|hrh')).not.toThrow(); // extra segment ignored
+  });
+
+  it('applies an Edit as coverage and flips isperc for years after the base year only', () => {
+    const b = artBaseline();
+    const origNum = Array.from((b.params.art15plus_num as { data: Float64Array }).data);
+    const origPerc = Array.from((b.params.art15plus_isperc as { data: Int32Array }).data);
+    const values = reachArtTarget(b, 'male', 0.9, 2027);
+    const params = applyEdits(b, { 'art_cov|male': edit(values) });
+    const num = (params.art15plus_num as { data: Float64Array }).data;
+    const perc = (params.art15plus_isperc as { data: Int32Array }).data;
+    expect((params.art15plus_isperc as { dtype: string }).dtype).toBe('int32');
+    for (let y = 0; y <= 4; y++) {
+      expect(num[artOffset(0, y)]).toBe(origNum[artOffset(0, y)]);
+      expect(perc[artOffset(0, y)]).toBe(origPerc[artOffset(0, y)]);
+    }
+    // 2025 (index 5) is after the base year: isperc was 0 (number) and is forced to 1
+    expect(origPerc[artOffset(0, 5)]).toBe(0);
+    for (let y = 5; y < N; y++) expect(perc[artOffset(0, y)]).toBe(1);
+    expect(num[artOffset(0, 10)]).toBeCloseTo(0.9, 10);
+    // female untouched; Baseline not mutated
+    for (let y = 0; y < N; y++) expect(num[artOffset(1, y)]).toBe(origNum[artOffset(1, y)]);
+    expect(Array.from((b.params.art15plus_num as { data: Float64Array }).data)).toEqual(origNum);
+    expect(Array.from((b.params.art15plus_isperc as { data: Int32Array }).data)).toEqual(origPerc);
+  });
+
+  it('reach helper ramps linearly from the base-year coverage and holds', () => {
+    const b = artBaseline();
+    const v = reachArtTarget(b, 'female', 0.6, 2028);
+    expect(v.slice(0, 5)).toEqual(readSeries(b, KEY).slice(0, 5));
+    expect(v[5]).toBeCloseTo(0.45, 10);
+    expect(v[8]).toBeCloseTo(0.6, 10);
+    expect(v[10]).toBeCloseTo(0.6, 10);
+  });
+
+  it('ramps from 0% when the base year is a number', () => {
+    const b = artBaseline();
+    const v = reachArtTarget(b, 'male', 0.8, 2026); // male base year (2024) is a number
+    expect(v[3]).toBe(500);
+    expect(v[4]).toBe(500);
+    expect(v[5]).toBeCloseTo(0.4, 10);
+    expect(v[6]).toBeCloseTo(0.8, 10);
+  });
+
+  it('replaces future Baseline numbers by the last coverage for editing', () => {
+    const b = artBaseline();
+    const e = artEditableBaseline(b, 'male');
+    expect(e[4]).toBe(500);
+    expect(e[5]).toBe(0); // number after base year, no earlier coverage
+    expect(e[6]).toBe(0.7);
+  });
+
+  it('validates coverage range, length and history', () => {
+    const b = artBaseline();
+    const ok = reachArtTarget(b, 'female', 0.6, 2028);
+    expect(validateEdit(b, KEY, ok)).toEqual([]);
+    expect(
+      validateEdit(
+        b,
+        KEY,
+        ok.map((v, y) => (y === 8 ? 1.2 : v)),
+      )[0],
+    ).toMatch(/2028.*between/);
+    expect(
+      validateEdit(
+        b,
+        KEY,
+        ok.map((v, y) => (y === 6 ? -0.1 : v)),
+      ),
+    ).toHaveLength(1);
+    expect(
+      validateEdit(
+        b,
+        KEY,
+        ok.map((v, y) => (y === 1 ? 5 : v)),
+      )[0],
+    ).toMatch(/base year/);
+    expect(validateEdit(b, KEY, ok.slice(1))[0]).toMatch(/Expected 11/);
+  });
+
+  it('is unavailable when art_entry_option != 0: validation fails and Edits are not applied', () => {
+    const b = artBaseline(2);
+    expect(artCoverageAvailable(b)).toBe(false);
+    expect(artCoverageAvailable(artBaseline(0))).toBe(true);
+    const ok = readSeries(b, KEY).map((v, y) => (y > 4 ? 0.9 : v));
+    expect(validateEdit(b, KEY, ok)).toEqual([ART_UNAVAILABLE_REASON]);
+    const params = applyEdits(b, { [KEY]: edit(ok) });
+    expect(params.art15plus_num).toBe(b.params.art15plus_num);
+    expect(params.art15plus_isperc).toBe(b.params.art15plus_isperc);
   });
 });

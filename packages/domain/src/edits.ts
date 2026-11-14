@@ -1,6 +1,7 @@
 import type { Baseline, BaselineMetadata, ParamValue } from './baseline';
 import {
   PREP_COV_RISK_GROUP_COUNT,
+  artOffset,
   PREP_PRODUCTS,
   PREP_RISK_GROUPS,
   SEXES,
@@ -37,6 +38,7 @@ function arrayParam(params: Record<string, ParamValue>, name: string): Float64Ar
 }
 
 export function isSupportedSeries(ref: SeriesRef): boolean {
+  if (ref.intervention === 'art_cov') return !ref.riskGroup;
   if (ref.intervention !== 'prep_cov' && ref.intervention !== 'prep_mix') return false;
   const g = PREP_RISK_GROUPS.find((x) => x.id === ref.riskGroup);
   if (!g || !g.sexes.includes(ref.sex)) return false;
@@ -58,6 +60,10 @@ export function readSeries(baseline: Pick<Baseline, 'metadata' | 'params'>, key:
   assertSupported(ref);
   const n = yearCount(baseline.metadata);
   const s = sexIndex(ref.sex);
+  if (ref.intervention === 'art_cov') {
+    const art = arrayParam(baseline.params, 'art15plus_num');
+    return Array.from({ length: n }, (_, y) => art[artOffset(s, y)] ?? 0);
+  }
   const g = riskGroupIndex(ref.riskGroup!);
   if (ref.intervention === 'prep_mix') {
     const mix = arrayParam(baseline.params, 'prep_method_mix');
@@ -89,6 +95,9 @@ export function validateEdit(
     return [(e as Error).message];
   }
   const n = yearCount(baseline.metadata);
+  if (ref.intervention === 'art_cov' && !artCoverageAvailable(baseline)) {
+    return [ART_UNAVAILABLE_REASON];
+  }
   const isMix = ref.intervention === 'prep_mix';
   const expected = isMix ? N_PRODUCTS * n : n;
   if (values.length !== expected) {
@@ -119,13 +128,85 @@ export function validateEdit(
   }
   for (let y = 0; y < n; y++) {
     const v = values[y]!;
-    if (!Number.isFinite(v) || v < 0 || v > 1) {
+    if (y <= bi) {
+      // history (ART coverage history may be numbers > 1 where the Baseline is not a percentage)
+      if (v !== base[y])
+        problems.push(`${yearOf(y)}: years up to the Goals base year cannot be edited`);
+    } else if (!Number.isFinite(v) || v < 0 || v > 1) {
       problems.push(`${yearOf(y)}: coverage must be between 0% and 100%`);
-    } else if (y <= bi && v !== base[y]) {
-      problems.push(`${yearOf(y)}: years up to the Goals base year cannot be edited`);
     }
   }
   return problems;
+}
+
+// ---- ART coverage (art15plus_num + art15plus_isperc) ----
+
+export const ART_UNAVAILABLE_REASON =
+  'ART coverage cannot be edited for this Project: its Baseline does not use the "number or percent of adults 15+ on ART" input (art_entry_option is not 0), so a coverage Edit would have no effect.';
+
+/** Whether ART coverage Edits take effect (only when `art_entry_option == 0`). */
+export function artCoverageAvailable(baseline: Pick<Baseline, 'params'>): boolean {
+  const o = baseline.params.art_entry_option;
+  return o?.kind === 'scalar' && o.value === 0;
+}
+
+/** Per year: whether the Baseline expresses ART for this sex as a percentage (else a number). */
+export function artBaselineIsPerc(
+  baseline: Pick<Baseline, 'metadata' | 'params'>,
+  sex: SeriesRef['sex'],
+): boolean[] {
+  const p = baseline.params.art15plus_isperc;
+  if (p?.kind !== 'array') throw new Error('Baseline lacks art15plus_isperc');
+  const s = sexIndex(sex);
+  return Array.from(
+    { length: yearCount(baseline.metadata) },
+    (_, y) => p.data[artOffset(s, y)] === 1,
+  );
+}
+
+/**
+ * Starting values for editing an ART coverage series: the Baseline series, except that years after
+ * the Goals base year where the Baseline holds a number (not a coverage) are replaced by the last
+ * coverage before them (0 if none), so the whole editable range is valid coverage.
+ */
+export function artEditableBaseline(
+  baseline: Pick<Baseline, 'metadata' | 'params'>,
+  sex: SeriesRef['sex'],
+): number[] {
+  const series = readSeries(baseline, seriesKey({ intervention: 'art_cov', sex }));
+  const perc = artBaselineIsPerc(baseline, sex);
+  const bi = baseYearIndex(baseline.metadata);
+  let last = 0;
+  return series.map((v, y) => {
+    if (y <= bi) {
+      if (perc[y]) last = v;
+      return v;
+    }
+    if (perc[y]) {
+      last = v;
+      return v;
+    }
+    return last;
+  });
+}
+
+/**
+ * "Reach `target` coverage by `targetYear`" for ART. As `reachTarget`, except that when the Baseline
+ * holds a number (not a coverage) in the base year the ramp starts from 0% (history is untouched).
+ */
+export function reachArtTarget(
+  baseline: Pick<Baseline, 'metadata' | 'params'>,
+  sex: SeriesRef['sex'],
+  target: number,
+  targetYear: number,
+): number[] {
+  const m = baseline.metadata;
+  const bi = baseYearIndex(m);
+  const base = artEditableBaseline(baseline, sex);
+  const perc = artBaselineIsPerc(baseline, sex);
+  const ramp = base.map((v, y) => (y === bi && !perc[bi] ? 0 : v));
+  const out = reachTarget(ramp, m, target, targetYear);
+  return out.map((v, y) => (y <= bi ? base[y]! : v));
 }
 
 const MIX_TOLERANCE = 1e-6;
@@ -143,6 +224,8 @@ export function applyEdits(
   const n = yearCount(baseline.metadata);
   let covCopy: Float64Array | undefined;
   let mixCopy: Float64Array | undefined;
+  let artNum: Float64Array | undefined;
+  let artPerc: Float64Array | Int32Array | undefined;
   for (const [key, edit] of Object.entries(edits)) {
     let ref: SeriesRef;
     try {
@@ -150,8 +233,24 @@ export function applyEdits(
     } catch {
       continue;
     }
-    if (!isSupportedSeries(ref)) continue; // not editable yet (later issues) or unknown
+    if (!isSupportedSeries(ref)) continue; // unknown
     const s = sexIndex(ref.sex);
+    if (ref.intervention === 'art_cov') {
+      if (!artCoverageAvailable(baseline)) continue; // no effect in the model; not applied
+      if (edit.values.length !== n) throw new Error(`Edit ${key} has ${edit.values.length} values`);
+      const num = params.art15plus_num;
+      const perc = params.art15plus_isperc;
+      if (num?.kind !== 'array' || num.dtype !== 'float64' || perc?.kind !== 'array') {
+        throw new Error('Baseline lacks art15plus_num / art15plus_isperc');
+      }
+      artNum ??= new Float64Array(num.data);
+      artPerc ??= perc.data.slice();
+      for (let y = baseYearIndex(baseline.metadata) + 1; y < n; y++) {
+        artNum[artOffset(s, y)] = edit.values[y]!;
+        artPerc[artOffset(s, y)] = 1;
+      }
+      continue;
+    }
     const g = riskGroupIndex(ref.riskGroup!);
     if (ref.intervention === 'prep_mix') {
       if (edit.values.length !== N_PRODUCTS * n) {
@@ -181,6 +280,16 @@ export function applyEdits(
   if (mixCopy) {
     const orig = baseline.params.prep_method_mix as Extract<ParamValue, { kind: 'array' }>;
     params.prep_method_mix = { kind: 'array', dtype: 'float64', shape: orig.shape, data: mixCopy };
+  }
+  if (artNum && artPerc) {
+    const on = baseline.params.art15plus_num as Extract<ParamValue, { kind: 'array' }>;
+    const op = baseline.params.art15plus_isperc as Extract<ParamValue, { kind: 'array' }>;
+    params.art15plus_num = { kind: 'array', dtype: 'float64', shape: on.shape, data: artNum };
+    params.art15plus_isperc = (
+      op.dtype === 'int32'
+        ? { kind: 'array', dtype: 'int32', shape: op.shape, data: artPerc as Int32Array }
+        : { kind: 'array', dtype: 'float64', shape: op.shape, data: artPerc as Float64Array }
+    ) as ParamValue;
   }
   return params;
 }

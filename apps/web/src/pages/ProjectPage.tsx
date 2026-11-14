@@ -28,6 +28,7 @@ import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
 import { IndicatorChart, SCENARIO_COLOURS, type ChartScenario } from '../components/IndicatorChart';
 import { PrepCoverageEditor } from '../components/PrepCoverageEditor';
+import { ArtCoverageEditor } from '../components/ArtCoverageEditor';
 import { PrepMixEditor } from '../components/PrepMixEditor';
 import { ImpactTable } from '../components/ImpactTable';
 
@@ -402,6 +403,22 @@ function LoadedProject({
                 }
               />
               <PrepMixEditor
+                baseline={baseline}
+                scenario={project.scenarios[editingId]}
+                onSetEdit={(key, values) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) setEdit(sc, key, values);
+                  })
+                }
+                onRevert={(key) =>
+                  change((d) => {
+                    const sc = d.scenarios[editingId];
+                    if (sc) revertEdit(sc, key);
+                  })
+                }
+              />
+              <ArtCoverageEditor
                 baseline={baseline}
                 scenario={project.scenarios[editingId]}
                 onSetEdit={(key, values) =>

@@ -72,6 +72,29 @@ export function IndicatorChart(props: {
           </LineChart>
         </ResponsiveContainer>
       </div>
+      <table className="sr-only" data-testid={`${def.testId}-data`}>
+        <caption>{def.title} by year</caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            {scenarios.map((s) => (
+              <th key={s.id} scope="col">
+                {s.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((row) => (
+            <tr key={row.year} data-year={row.year}>
+              <th scope="row">{row.year}</th>
+              {scenarios.map((s) => (
+                <td key={s.id}>{row[s.id] ?? ''}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </figure>
   );
 }
