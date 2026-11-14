@@ -30,6 +30,12 @@ pnpm exec playwright install chromium   # once, for e2e
 | `pnpm build`      | build web and TS packages                                                 |
 | `pnpm build:wasm` | build the Goals model to WASM (Docker; ~40 s) into `packages/model-wasm/build/` |
 
+Sync, sharing and offline: the web app syncs with the sync-server over WebSocket (`VITE_SYNC_URL`,
+default `ws://localhost:3030`) and works without it. "Share" gives a link (`/#/project/<id>`) that
+opens the Project for another Collaborator. The PWA service worker exists only in production builds:
+`pnpm build && pnpm --filter @lf-local/web preview` serves it on http://localhost:4173 (`pnpm e2e`
+does this itself).
+
 Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
 installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).
 

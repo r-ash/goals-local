@@ -2,15 +2,42 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 import wasm from 'vite-plugin-wasm';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), wasm()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    wasm(),
+    // Precache the app shell, the model worker and every WASM file so a cold load works offline.
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      manifest: {
+        name: 'lf-local',
+        short_name: 'lf-local',
+        description: 'Local-first Goals model: explore HIV intervention Scenarios offline.',
+        theme_color: '#1d4ed8',
+        background_color: '#ffffff',
+        display: 'standalone',
+        start_url: '.',
+        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,wasm,svg,webmanifest}'],
+        maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
+        clientsClaim: true,
+        skipWaiting: true,
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   worker: { format: 'es', plugins: () => [wasm()] },
   build: { target: 'esnext' },
   optimizeDeps: { esbuildOptions: { target: 'esnext' }, exclude: ['@automerge/automerge'] },
   server: { port: 5173, strictPort: true },
-  preview: { port: 5173, strictPort: true },
+  preview: { port: 4173, strictPort: true },
   test: {
     environment: 'jsdom',
     globals: true,

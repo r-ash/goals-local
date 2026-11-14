@@ -22,7 +22,9 @@ import {
 } from '@lf-local/domain';
 import type { AutomergeUrl } from '@automerge/automerge-repo';
 import { projectUrlFromParam } from '../lib/routes';
-import { decodeBaselineDoc } from '../lib/projects';
+import { decodeBaselineDoc, registerProject } from '../lib/projects';
+import { useDisplayName } from '../lib/displayName';
+import { shareLink } from '../lib/share';
 import { useRunner } from '../lib/runner';
 import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
@@ -36,10 +38,14 @@ export function ProjectPage() {
   const { id = '' } = useParams();
   const url = projectUrlFromParam(id);
   const [project, changeProject] = useDocument<ProjectDoc>(url);
+  // Opening a shared link adds the Project to this device's list.
+  useEffect(() => {
+    if (project) registerProject(url);
+  }, [project, url]);
   if (!project) {
     return (
       <p role="status" className="text-gray-600">
-        Loading Project…
+        Loading Project… (a Project shared with you needs a connection the first time it is opened)
       </p>
     );
   }
@@ -71,6 +77,8 @@ function LoadedProject({
   const [draftName, setDraftName] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const { editor } = useDisplayName();
   const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
   const runner = useRunner();
@@ -179,6 +187,41 @@ function LoadedProject({
         </Link>
       </p>
       <h2 className="mt-2 text-xl font-semibold">{project.name}</h2>
+      <p className="mt-1">
+        <button
+          type="button"
+          className="rounded border px-3 py-1 text-sm"
+          aria-expanded={sharing}
+          onClick={() => setSharing(!sharing)}
+        >
+          Share
+        </button>
+      </p>
+      {sharing && (
+        <div className="mt-2 rounded border p-3 text-sm" aria-label="Share this Project">
+          <label htmlFor="share-link">Anyone with this link can view and edit this Project.</label>
+          <div className="mt-1 flex gap-2">
+            <input
+              id="share-link"
+              readOnly
+              className="w-full rounded border px-2 py-1"
+              value={shareLink(projectId)}
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <button
+              type="button"
+              className="rounded border px-3 py-1"
+              onClick={() => void navigator.clipboard?.writeText(shareLink(projectId))}
+            >
+              Copy
+            </button>
+          </div>
+          <p className="mt-1 text-gray-600">
+            Changes sync through the server whenever you are online. The link needs the Project to
+            have synced at least once.
+          </p>
+        </div>
+      )}
       <p className="text-sm text-gray-600">
         Years {m.firstYear}–{m.finalYear} · Goals base year {m.goalsBaseYear}
       </p>
@@ -392,7 +435,7 @@ function LoadedProject({
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];
-                    if (sc) setEdit(sc, key, values);
+                    if (sc) setEdit(sc, key, values, editor);
                   })
                 }
                 onRevert={(key) =>
@@ -408,7 +451,7 @@ function LoadedProject({
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];
-                    if (sc) setEdit(sc, key, values);
+                    if (sc) setEdit(sc, key, values, editor);
                   })
                 }
                 onRevert={(key) =>
@@ -424,7 +467,7 @@ function LoadedProject({
                 onSetEdit={(key, values) =>
                   change((d) => {
                     const sc = d.scenarios[editingId];
-                    if (sc) setEdit(sc, key, values);
+                    if (sc) setEdit(sc, key, values, editor);
                   })
                 }
                 onRevert={(key) =>

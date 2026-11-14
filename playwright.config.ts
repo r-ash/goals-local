@@ -1,11 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const WEB = 'http://localhost:5173';
+const PREVIEW = 'http://localhost:4173';
 const SYNC = 'http://localhost:3030';
 const IMPORTER = 'http://localhost:8000';
 
 export default defineConfig({
   testDir: './e2e',
+  timeout: 120_000,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
@@ -17,6 +19,13 @@ export default defineConfig({
       url: WEB,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
+    },
+    {
+      // Production build + preview: the PWA service worker only exists here, not on the dev server.
+      command: 'pnpm --filter @lf-local/web build && pnpm --filter @lf-local/web preview',
+      url: PREVIEW,
+      reuseExistingServer: !process.env.CI,
+      timeout: 240_000,
     },
     {
       command: 'pnpm --filter @lf-local/sync-server start',
