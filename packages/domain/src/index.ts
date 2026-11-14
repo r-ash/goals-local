@@ -6,3 +6,4 @@ export * from './model';
 export * from './indicators';
 export * from './project';
 export * from './results';
+export * from './scenarios';

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MemoryRouter } from 'react-router-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Repo } from '@automerge/automerge-repo';
 import type { ModelRunner, ProjectDoc, RawOutputs } from '@lf-local/domain';
@@ -187,6 +187,42 @@ describe('App', () => {
         const json = JSON.stringify(doc);
         expect(json).not.toMatch(/incidence|indicators|newInfections|aidsDeaths|numberOnArt/);
       }
+    });
+
+    it('duplicates, renames and deletes Scenarios; deleting the Reference reassigns it', async () => {
+      const { repo, url } = await setup();
+      const list = await screen.findByRole('list', { name: 'Scenarios' });
+      expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /Delete Baseline scenario/ })).toBeDisabled();
+
+      await userEvent.click(screen.getByRole('button', { name: /Duplicate Baseline scenario/ }));
+      await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+      await userEvent.click(
+        screen.getByRole('button', { name: /Rename Baseline scenario \(copy\)/ }),
+      );
+      const box = screen.getByLabelText('Scenario name');
+      await userEvent.clear(box);
+      await userEvent.type(box, 'Scale up{Enter}');
+      await waitFor(() => expect(list).toHaveTextContent('Scale up'));
+
+      // delete the Reference Scenario (first) after in-page confirmation
+      await userEvent.click(screen.getByRole('button', { name: 'Delete Baseline scenario' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
+      const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
+      expect(doc.referenceScenarioId).toBe(doc.scenarioOrder[0]);
+      expect(doc.scenarios[doc.referenceScenarioId]!.name).toBe('Scale up');
+    });
+
+    it('shows an Impact row only once both Scenarios have current Results', async () => {
+      await setup();
+      await userEvent.click(await screen.findByRole('button', { name: /Duplicate/ }));
+      const table = await screen.findByTestId('impact-table');
+      expect(table).toHaveTextContent('Reference Scenario has no Results');
+      await userEvent.click(screen.getByRole('button', { name: 'Run all out-of-date' }));
+      await waitFor(() => expect(table).not.toHaveTextContent('no Results'));
+      expect(table).toHaveTextContent('Baseline scenario (copy)');
+      expect(within(table).queryByText(/Run this Scenario|out of date/)).toBeNull();
     });
   });
 });

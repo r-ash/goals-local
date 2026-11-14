@@ -2,8 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDocument } from '@automerge/automerge-repo-react-hooks';
 import {
+  addScenario,
   applyScenario,
   computeIndicators,
+  defaultImpactPeriods,
+  deleteScenario,
+  duplicateScenario,
+  effectiveReferenceId,
+  renameScenario,
+  setReferenceScenario,
   inputHash,
   resultsStatus,
   type BaselineDoc,
@@ -17,12 +24,13 @@ import { decodeBaselineDoc } from '../lib/projects';
 import { useRunner } from '../lib/runner';
 import { useResultsCache } from '../lib/resultsCache';
 import { INDICATOR_DEFS } from '../lib/indicatorDefs';
-import { IndicatorChart, type ChartScenario } from '../components/IndicatorChart';
+import { IndicatorChart, SCENARIO_COLOURS, type ChartScenario } from '../components/IndicatorChart';
+import { ImpactTable } from '../components/ImpactTable';
 
 export function ProjectPage() {
   const { id = '' } = useParams();
   const url = projectUrlFromParam(id);
-  const [project] = useDocument<ProjectDoc>(url);
+  const [project, changeProject] = useDocument<ProjectDoc>(url);
   if (!project) {
     return (
       <p role="status" className="text-gray-600">
@@ -30,7 +38,7 @@ export function ProjectPage() {
       </p>
     );
   }
-  return <LoadedProject project={project} projectId={id} />;
+  return <LoadedProject project={project} projectId={id} change={changeProject} />;
 }
 
 interface ScenarioResults {
@@ -44,7 +52,20 @@ const STATUS_LABEL: Record<ResultsStatus, string> = {
   'out-of-date': 'Results out of date',
 };
 
-function LoadedProject({ project, projectId }: { project: ProjectDoc; projectId: string }) {
+function LoadedProject({
+  project,
+  projectId,
+  change,
+}: {
+  project: ProjectDoc;
+  projectId: string;
+  change: (fn: (d: ProjectDoc) => void) => void;
+}) {
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
   const runner = useRunner();
   const cache = useResultsCache();
@@ -131,7 +152,7 @@ function LoadedProject({ project, projectId }: { project: ProjectDoc; projectId:
   const chartScenarios: ChartScenario[] = project.scenarioOrder.flatMap((sid, i) => {
     const sc = project.scenarios[sid];
     const r = results[sid];
-    return sc && r
+    return sc && r && !hidden.includes(sid)
       ? [
           {
             id: sid,
@@ -157,13 +178,57 @@ function LoadedProject({ project, projectId }: { project: ProjectDoc; projectId:
       </p>
 
       <ul aria-label="Scenarios" className="mt-4 space-y-2">
-        {project.scenarioOrder.map((sid) => {
+        {project.scenarioOrder.map((sid, i) => {
           const sc = project.scenarios[sid];
           if (!sc) return null;
           const status = statusOf(sid);
+          const colour = SCENARIO_COLOURS[i % SCENARIO_COLOURS.length];
+          const isOnly = project.scenarioOrder.length <= 1;
           return (
-            <li key={sid} className="flex flex-wrap items-center gap-3">
-              <span className="font-medium">{sc.name}</span>
+            <li
+              key={sid}
+              data-testid={`scenario-${sid}`}
+              className="flex flex-wrap items-center gap-3"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-block h-3 w-3 rounded-full"
+                style={{ background: colour }}
+              />
+              {renaming === sid ? (
+                <form
+                  className="flex gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!draftName.trim()) return;
+                    change((d) => renameScenario(d, sid, draftName));
+                    setRenaming(null);
+                  }}
+                >
+                  <input
+                    aria-label="Scenario name"
+                    className="rounded border px-2 py-1"
+                    value={draftName}
+                    autoFocus
+                    onChange={(e) => setDraftName(e.target.value)}
+                  />
+                  <button type="submit" className="rounded border px-2 py-1">
+                    Save name
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded border px-2 py-1"
+                    onClick={() => setRenaming(null)}
+                  >
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <span className="font-medium">{sc.name}</span>
+              )}
+              {sid === referenceId && (
+                <span className="rounded bg-gray-200 px-2 text-xs">Reference Scenario</span>
+              )}
               <button
                 type="button"
                 className="rounded bg-blue-700 px-3 py-1 text-white disabled:opacity-50"
@@ -189,10 +254,99 @@ function LoadedProject({ project, projectId }: { project: ProjectDoc; projectId:
                   {STATUS_LABEL[status]}
                 </span>
               )}
+              <label className="flex items-center gap-1 text-sm">
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(sid)}
+                  onChange={(e) =>
+                    setHidden((h) => (e.target.checked ? h.filter((x) => x !== sid) : [...h, sid]))
+                  }
+                />
+                Show <span className="sr-only">{sc.name}</span> in charts
+              </label>
+              <button
+                type="button"
+                className="rounded border px-2 py-1 text-sm"
+                aria-label={`Rename ${sc.name}`}
+                onClick={() => {
+                  setRenaming(sid);
+                  setDraftName(sc.name);
+                }}
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                className="rounded border px-2 py-1 text-sm"
+                aria-label={`Duplicate ${sc.name}`}
+                onClick={() => change((d) => void duplicateScenario(d, sid))}
+              >
+                Duplicate
+              </button>
+              {confirmDelete === sid ? (
+                <span role="alertdialog" aria-label={`Confirm delete ${sc.name}`}>
+                  Delete “{sc.name}”?{' '}
+                  <button
+                    type="button"
+                    className="rounded bg-red-700 px-2 py-1 text-sm text-white"
+                    onClick={() => {
+                      change((d) => deleteScenario(d, sid));
+                      setConfirmDelete(null);
+                    }}
+                  >
+                    Confirm delete
+                  </button>{' '}
+                  <button
+                    type="button"
+                    className="rounded border px-2 py-1 text-sm"
+                    onClick={() => setConfirmDelete(null)}
+                  >
+                    Keep
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="rounded border px-2 py-1 text-sm disabled:opacity-50"
+                  aria-label={`Delete ${sc.name}`}
+                  disabled={isOnly}
+                  title={isOnly ? 'The last Scenario cannot be deleted' : undefined}
+                  onClick={() => setConfirmDelete(sid)}
+                >
+                  Delete
+                </button>
+              )}
             </li>
           );
         })}
       </ul>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className="rounded border px-3 py-1"
+          onClick={() =>
+            change((d) => void addScenario(d, `Scenario ${d.scenarioOrder.length + 1}`))
+          }
+        >
+          New Scenario
+        </button>
+        {project.scenarioOrder.length > 1 && (
+          <label className="flex items-center gap-2 text-sm">
+            Reference Scenario
+            <select
+              className="rounded border px-2 py-1"
+              value={referenceId}
+              onChange={(e) => change((d) => setReferenceScenario(d, e.target.value))}
+            >
+              {project.scenarioOrder.map((sid) => (
+                <option key={sid} value={sid}>
+                  {project.scenarios[sid]?.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       {(project.scenarioOrder.length > 1 || anyOutOfDate) && (
         <button
           type="button"
@@ -225,6 +379,29 @@ function LoadedProject({ project, projectId }: { project: ProjectDoc; projectId:
             />
           ))}
         </div>
+      )}
+
+      {project.scenarioOrder.length > 1 && (
+        <ImpactTable
+          scenarios={project.scenarioOrder.flatMap((sid, i) => {
+            const sc = project.scenarios[sid];
+            return sc
+              ? [
+                  {
+                    id: sid,
+                    name: sc.name,
+                    colourIndex: i,
+                    status: statusOf(sid),
+                    indicators: results[sid]?.indicators,
+                  },
+                ]
+              : [];
+          })}
+          referenceId={referenceId}
+          periods={defaultImpactPeriods(m.finalYear)}
+          firstYear={m.firstYear}
+          finalYear={m.finalYear}
+        />
       )}
     </section>
   );
