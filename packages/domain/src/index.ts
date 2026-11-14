@@ -4,3 +4,4 @@ export * from './baseline';
 export * from './inputSeries';
 export * from './model';
 export * from './indicators';
+export * from './project';

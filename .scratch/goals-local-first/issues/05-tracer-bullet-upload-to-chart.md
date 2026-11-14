@@ -1,6 +1,6 @@
 # 05 — Tracer bullet: upload PJNZ → local Project → Run → incidence chart
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03 or 04
 
 ## What to build
@@ -22,3 +22,21 @@ The thinnest end-to-end path, local-first from day one.
 - [ ] Upload error (non-PJNZ) shows a readable message.
 
 ## Comments
+
+### Agent notes (issue 05)
+
+**Built**
+- `packages/domain/src/project.ts`: `ProjectDoc`/`BaselineDoc`/`Scenario`/`Edit` types, `newProjectDoc` (one Scenario named "Baseline scenario", no Edits, is the Reference Scenario), `defaultProjectName`, `applyScenario` (returns Baseline params; Edits applied from issue 08). Unit tests in `project.test.ts`.
+- Web app: `lib/projects.ts` (importer upload, `createProject` writes an immutable Baseline doc holding the gzipped bytes + a Project doc; Project URLs registered in a localStorage registry `lf-local:projects`; the Project doc also copies the Baseline metadata so lists do not decode the Baseline), `lib/runner.tsx` (`ModelRunner` context, default = lazy WASM worker runner), `pages/ProjectList.tsx`, `pages/ProjectPage.tsx`, `components/IncidenceChart.tsx` (Recharts, 2010..final year, Goals base-year marker, one line per Scenario with results), `lib/chartData.ts`.
+- Routing is `HashRouter`, `/#/project/<automerge document id>` (works from static hosting / offline shell without server rewrites).
+- Repo uses `IndexedDBStorageAdapter('lf-local')`; no network adapter yet (issue 11).
+- Results are held in React state only (never stored; ADR-0001). Out-of-date tracking is not built yet.
+
+**Decisions / things to know**
+- Vite 8 + `vite-plugin-wasm` is enough for `@automerge/automerge`; `vite-plugin-top-level-await` is incompatible with Vite 8 (needs `rollup`), so it is not used and `build.target` is `esnext`. A deprecation warning about `optimizeDeps.esbuildOptions` shows from Vite; harmless.
+- The web bundle is ~870 kB (Recharts + Automerge WASM inlined); no code-splitting yet.
+- **Offline e2e**: there is no service worker/PWA app shell until issue 12, so a true offline reload cannot work against the Vite dev server. The Playwright test records the dev-server GET responses (incl. the model worker and WASM) while online, then `context.setOffline(true)` and replays them with `context.route` (fulfil happens before the network), reloads, opens the Project from IndexedDB and Runs. The importer/sync server are unreachable at that point. Pitfall found: cached `vary` header contained a newline, which makes `route.fulfill` silently abort the navigation - only `content-type` is replayed. Issue 12 should replace this simulation with the real service-worker shell.
+- The smoke e2e now looks for the header link "lf-local" (header is no longer an h1).
+- Upload error: importer 422 detail is shown ("This file could not be imported: ..."); unreachable importer says creating a Project needs an internet connection. Covered by unit tests and a Playwright test (uploads `package.json`).
+
+**Tests**: vitest (domain, web: importPjnz error cases, createProject, App list/open/Run with mock runner, chartData) and Playwright `e2e/tracer-bullet.spec.ts` (upload -> open -> Run -> 41 points; reload persistence; offline reload + Run; non-PJNZ error). Full `pnpm test`, `pnpm e2e`, `pnpm lint` pass.
