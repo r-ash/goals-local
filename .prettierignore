@@ -1,0 +1,15 @@
+node_modules
+dist
+build
+coverage
+pnpm-lock.yaml
+uv.lock
+vendor
+fixtures
+.scratch
+docs
+data
+services/importer
+playwright-report
+test-results
+*.md

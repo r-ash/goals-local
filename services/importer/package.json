@@ -1,0 +1,11 @@
+{
+  "name": "@lf-local/importer",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "uv run uvicorn importer.app:app --reload --port 8000",
+    "start": "uv run uvicorn importer.app:app --port 8000",
+    "test": "uv run pytest -q",
+    "lint": "uv run ruff check . && uv run ruff format --check ."
+  }
+}

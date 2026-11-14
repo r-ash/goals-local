@@ -1,6 +1,6 @@
 # 01 — Scaffold the monorepo
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 ## What to build
@@ -24,3 +24,13 @@ The empty skeleton every later issue builds on (see PRD "Architecture"). `vendor
 - [ ] `pnpm lint` passes.
 
 ## Comments
+
+### Agent notes (issue 01)
+
+- Built the pnpm workspace (pnpm 10.20.0 via corepack), `apps/web` (Vite 8, React 18.3.1, Tailwind 4, vitest+jsdom), `apps/sync-server` (ws + automerge-repo 2.5.6, NodeFS, `/health`), `services/importer` (uv, py3.12, FastAPI, pinned deps, `/health`), empty `packages/domain` and `packages/model-wasm`, root Playwright smoke test (3 tests), docker-compose + Dockerfiles, README.
+- Verified: `pnpm install`, `pnpm test`, `pnpm e2e`, `pnpm lint`, `pnpm build`, `pnpm dev` (all three serve) all pass.
+- TypeScript pinned to 5.9 (7.x is the native port; avoided), ESLint 9. automerge-repo pinned to 2.5.6 (npm `latest` tag is an alpha).
+- Gotcha for later issues: automerge-repo attaches its server adapter to the WebSocketServer only after `repo.storageId()` resolves, so a fast client's join message is dropped. `startSyncServer` awaits that before listening.
+- `build:wasm` is a stub that exits 1 until issue 04. `pnpm test` runs with `--workspace-concurrency=1`.
+- Docker NOT verified: `docker compose build` timed out pulling base images (DeadlineExceeded) in this environment; `docker compose config` validates. The importer Dockerfile installs uv via pip (ghcr.io is outside the allowed hosts). Human should try `docker compose up --build`.
+- Playwright needs `pnpm exec playwright install chromium` once; sync-server e2e storage goes to `./.e2e-data` (gitignored).

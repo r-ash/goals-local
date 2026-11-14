@@ -1,0 +1,2 @@
+/** Shared pure domain logic (Baseline format, Input series, Edits, Indicators, Impact, CSV). */
+export const PACKAGE_NAME = '@lf-local/domain';

@@ -1,0 +1,21 @@
+services:
+  sync-server:
+    build:
+      context: .
+      dockerfile: apps/sync-server/Dockerfile
+    ports:
+      - '3030:3030'
+    volumes:
+      - sync-data:/app/data
+    environment:
+      PORT: '3030'
+      DATA_DIR: /app/data
+
+  importer:
+    build:
+      context: services/importer
+    ports:
+      - '8000:8000'
+
+volumes:
+  sync-data:

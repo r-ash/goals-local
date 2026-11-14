@@ -1,0 +1,31 @@
+{
+  "name": "lf-local",
+  "private": true,
+  "type": "module",
+  "version": "0.0.0",
+  "packageManager": "pnpm@10.20.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n web,sync,importer -c cyan,magenta,yellow \"pnpm --filter @lf-local/web dev\" \"pnpm --filter @lf-local/sync-server dev\" \"pnpm --filter @lf-local/importer dev\"",
+    "build": "pnpm -r --filter '!@lf-local/importer' build",
+    "build:wasm": "pnpm --filter @lf-local/model-wasm build:wasm",
+    "test": "pnpm -r --workspace-concurrency=1 test",
+    "e2e": "playwright test",
+    "lint": "eslint . && prettier --check . && pnpm -r --if-present lint && pnpm -r --if-present typecheck",
+    "format": "prettier --write . && pnpm -r --if-present format"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}

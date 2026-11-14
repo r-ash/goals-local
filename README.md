@@ -1,0 +1,50 @@
+# lf-local
+
+Local-first proof of concept for exploring HIV intervention Scenarios with the Goals model.
+See `CONTEXT.md` (glossary), `docs/adr/` (decisions) and `.scratch/goals-local-first/PRD.md`.
+
+## Prerequisites
+
+- Node 24 with corepack (`corepack enable`; pnpm is pinned via `packageManager`)
+- [uv](https://docs.astral.sh/uv/) (Python 3.12 is fetched by uv)
+- Docker (only for `docker compose` and, later, `pnpm build:wasm`)
+
+## Install
+
+```sh
+corepack enable
+pnpm install
+(cd services/importer && uv sync)
+pnpm exec playwright install chromium   # once, for e2e
+```
+
+## Everyday commands
+
+| Command           | What it does                                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `pnpm dev`        | web (http://localhost:5173), sync-server (:3030), importer (:8000) at once |
+| `pnpm test`       | all unit tests: vitest in every package + importer pytest (via `uv run`)  |
+| `pnpm e2e`        | Playwright; starts web + sync-server + importer itself (reuses running)   |
+| `pnpm lint`       | eslint, prettier, tsc typecheck, ruff                                     |
+| `pnpm format`     | prettier --write                                                          |
+| `pnpm build`      | build web and TS packages                                                 |
+| `pnpm build:wasm` | build the Goals model to WASM (not yet implemented, issue 04)             |
+
+Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
+installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).
+
+## Docker
+
+`docker compose up --build` runs sync-server and importer (web is served by `pnpm dev`).
+
+## Layout
+
+```
+apps/web            React + TS + Vite + Tailwind
+apps/sync-server    automerge-repo relay (Node), storage in ./data
+services/importer   FastAPI PJNZ importer (uv)
+packages/domain     shared pure TS logic
+packages/model-wasm Goals model as WASM + wrapper
+vendor/leapfrog-core vendored C++ model (see vendor/VENDORED.md)
+fixtures/pjnz       sample PJNZ files
+```

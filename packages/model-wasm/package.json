@@ -1,0 +1,16 @@
+{
+  "name": "@lf-local/model-wasm",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "build:wasm": "echo \"build:wasm is implemented in issue 04\" && exit 1"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

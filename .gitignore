@@ -28,3 +28,4 @@ fixtures/pjnz/*
 
 # Weekend run logs
 .scratch/**/run-log/
+.e2e-data/
