@@ -1,6 +1,6 @@
 # 05 — Reshape rule + personal locks (pure + storage)
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 ## What to build
@@ -24,3 +24,9 @@ See PRD section D, "Reshape rule" and "Locks are personal".
 - [ ] Full `pnpm test` and `pnpm lint` pass.
 
 ## Comments
+
+- Built `reshapeSeries` + `isHistoryYear` in `packages/domain/src/reshape.ts` (tests cover PRD examples 1-3, first free year, final year, adjacent R, clamping, rounding, locked/history/out-of-range target throws, `leftAnchorAtBase`, no input mutation).
+- Locks store `apps/web/src/lib/locks.ts` (`getLocks`, `isLocked`, `toggleLock`, `clearLocks`, `useLocks` hook). Key is JSON of [project, scenario, series]. If localStorage throws, locks fall back to an in-memory copy for the session.
+- Decisions: reshape throws on a locked/history/out-of-range target year. Manual locks on History years are ignored. Interpolated values are rounded to 0.001 (the chart UI will round the dragged value to 0.1% itself).
+- Revert hook-up: `onRevert` in ProjectPage calls `clearLocks` before `revertEdit`.
+- No UI change, so no screenshots or e2e run; `pnpm test` and `pnpm lint` pass.

@@ -47,6 +47,7 @@ import { projectConflicts, resolveConflict, scenarioConflicts } from '../lib/con
 import { ImpactTable } from '../components/ImpactTable';
 import { EditorBoundary } from '../components/EditorBoundary';
 import { HistoryBlade } from '../components/HistoryBlade';
+import { clearLocks } from '../lib/locks';
 import { ScenarioSidebarItem } from '../components/ScenarioSidebarItem';
 import {
   Button,
@@ -269,11 +270,13 @@ function LoadedProject({
         const sc = d.scenarios[scenarioId];
         if (sc) setEdit(sc, key, values, editor);
       }),
-    onRevert: (key: string) =>
+    onRevert: (key: string) => {
+      clearLocks(projectId, scenarioId, key); // this device's manual locks go with the Edit
       change((d) => {
         const sc = d.scenarios[scenarioId];
         if (sc) revertEdit(sc, key);
-      }, 'revert-edit'),
+      }, 'revert-edit');
+    },
   });
 
   return (

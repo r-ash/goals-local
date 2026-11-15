@@ -11,3 +11,4 @@ export * from './edits';
 export * from './csv';
 export * from './names';
 export * from './changeMessage';
+export * from './reshape';
