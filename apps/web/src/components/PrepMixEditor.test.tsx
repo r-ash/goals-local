@@ -70,7 +70,26 @@ function Harness() {
 const cell = (product: string, year: number) => screen.getByLabelText(`${product} ${year}`);
 const MRH = /Female · Medium-risk/;
 
+/** jsdom has no layout: report a fixed size so Recharts' ResponsiveContainer renders. */
+class FixedResizeObserver {
+  constructor(private cb: ResizeObserverCallback) {}
+  observe(target: Element) {
+    const rect = { width: 720, height: 240, top: 0, left: 0, right: 720, bottom: 240, x: 0, y: 0 };
+    this.cb(
+      [{ target, contentRect: rect, borderBoxSize: [], contentBoxSize: [] } as never],
+      this as never,
+    );
+  }
+  unobserve() {}
+  disconnect() {}
+}
+
 describe('PrepMixEditor', () => {
+  beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', FixedResizeObserver);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
   it('lists series without female MSM groups', () => {
     render(<Harness />);
     const grid = screen.getByRole('group', { name: 'PrEP product mix series' });
@@ -165,5 +184,26 @@ describe('PrepMixEditor', () => {
     expect(screen.getByTestId('prep-mix-no-mix-warning')).toHaveTextContent(/no effect/);
     await userEvent.click(screen.getByRole('button', { name: MRH }));
     expect(screen.queryByTestId('prep-mix-no-mix-warning')).toBeNull();
+  });
+
+  it('mix chart has one area per Product with a non-zero share and follows the saved Edit', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: MRH }));
+    const chart = screen.getByTestId('mix-chart');
+    expect(chart.querySelectorAll('.recharts-area-area')).toHaveLength(1); // Oral daily only
+    expect(chart).toHaveTextContent('Oral daily');
+
+    await userEvent.clear(screen.getByLabelText('Target share Oral daily'));
+    await userEvent.type(screen.getByLabelText('Target share Oral daily'), '50');
+    await userEvent.clear(screen.getByLabelText('Target share Ring'));
+    await userEvent.type(screen.getByLabelText('Target share Ring'), '50');
+    await userEvent.clear(screen.getByLabelText('From year'));
+    await userEvent.type(screen.getByLabelText('From year'), '2027');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply mix' }));
+    // an unsaved draft does not change the chart
+    expect(screen.getByTestId('mix-chart').querySelectorAll('.recharts-area-area')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Save mix' }));
+    expect(screen.getByTestId('mix-chart').querySelectorAll('.recharts-area-area')).toHaveLength(2);
+    expect(screen.getByTestId('mix-chart')).toHaveTextContent('Ring');
   });
 });

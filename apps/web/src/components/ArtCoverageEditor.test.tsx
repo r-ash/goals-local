@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { artOffset, revertEdit, setEdit, type Baseline, type Scenario } from '@lf-local/domain';
+import { fireEvent } from '@testing-library/react';
+import {
+  artOffset,
+  reachArtTarget,
+  revertEdit,
+  setEdit,
+  type Baseline,
+  type Scenario,
+} from '@lf-local/domain';
 import { ArtCoverageEditor } from './ArtCoverageEditor';
 import '@testing-library/jest-dom/vitest';
 
@@ -108,5 +116,89 @@ describe('ArtCoverageEditor', () => {
     render(<Harness option={2} />);
     expect(screen.getByTestId('art-unavailable')).toHaveTextContent(/art_entry_option/);
     expect(screen.queryByRole('group', { name: 'ART coverage series' })).toBeNull();
+  });
+
+  describe('drag chart', () => {
+    const MT = 16;
+    const PLOT_H = 236;
+    const H = 280;
+    const yFor = (v: number, yMax: number) => MT + PLOT_H * (1 - v / yMax);
+    beforeEach(() => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+        () =>
+          ({
+            top: 0,
+            left: 0,
+            width: 720,
+            height: H,
+            right: 720,
+            bottom: H,
+            x: 0,
+            y: 0,
+          }) as DOMRect,
+      );
+    });
+    afterEach(() => vi.restoreAllMocks());
+    function ptr(el: Element, type: string, init: MouseEventInit = {}) {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+      Object.defineProperty(e, 'pointerId', { value: 1 });
+      Object.defineProperty(e, 'pointerType', { value: 'mouse' });
+      fireEvent(el, e);
+    }
+    const point = (year: number) => document.querySelector(`[data-year="${year}"]`)!;
+
+    it('omits number-valued history years and shows the note', async () => {
+      render(<Harness />);
+      await userEvent.click(screen.getByRole('button', { name: /Female/ }));
+      expect(screen.getByTestId('series-drag-chart')).toBeInTheDocument();
+      // 2020-2023 are numbers: no point; 2024 (base year) holds a coverage: History point
+      expect(point(2022)).toBeNull();
+      expect(point(2023)).toBeNull();
+      expect(point(2024)).toHaveAttribute('data-state', 'history');
+      expect(point(2025)).toHaveAttribute('data-state', 'free');
+      expect(screen.getByTestId('art-gap-note')).toHaveTextContent(
+        'History before 2024 is given as numbers on ART, not coverage',
+      );
+    });
+
+    it('dragging saves a valid Edit that ramps from the base-year coverage', async () => {
+      render(<Harness />);
+      await userEvent.click(screen.getByRole('button', { name: /Female/ }));
+      const p = point(2028);
+      // yMax = 1.2 x 40% = 48%; drag 2028 down to 24%
+      ptr(p, 'pointerdown', { clientX: 0, clientY: yFor(0.4, 0.48) });
+      ptr(p, 'pointermove', { clientY: yFor(0.3, 0.48) });
+      ptr(p, 'pointermove', { clientY: yFor(0.24, 0.48) });
+      ptr(p, 'pointerup', {});
+      expect(screen.getByTestId('edits')).toHaveTextContent('art_cov|female');
+      expect(screen.getByLabelText('ART coverage 2028')).toHaveValue('24');
+      expect(screen.getByLabelText('ART coverage 2026')).toHaveValue('32'); // 40 -> 24 over 4 years
+      expect(screen.getByLabelText('ART coverage 2030')).toHaveValue('24');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('anchors at 0% when the base year holds a number (same as the reach helper)', async () => {
+      render(<Harness />);
+      await userEvent.click(screen.getByRole('button', { name: /Male/ })); // all numbers, base year too
+      expect(point(2024)).toBeNull();
+      expect(screen.getByTestId('art-gap-note')).toBeInTheDocument();
+      const p = point(2028);
+      // yMax = 10% (floor); drag 2028 up to 8%
+      ptr(p, 'pointerdown', { clientX: 0, clientY: yFor(0, 0.1) });
+      ptr(p, 'pointermove', { clientY: yFor(0.04, 0.1) });
+      ptr(p, 'pointermove', { clientY: yFor(0.08, 0.1) });
+      ptr(p, 'pointerup', {});
+      expect(screen.getByLabelText('ART coverage 2028')).toHaveValue('8');
+      expect(screen.getByLabelText('ART coverage 2026')).toHaveValue('4'); // 0 -> 8 over 4 years
+      // the same value the helper would give for a ramp to 8% by 2028
+      const helper = reachArtTarget(baseline(), 'male', 0.08, 2028);
+      expect(helper[2026 - 2020]).toBeCloseTo(0.04, 3);
+    });
+
+    it('shows no chart when ART coverage is unavailable', () => {
+      render(<Harness option={2} />);
+      expect(screen.getByTestId('art-unavailable')).toBeInTheDocument();
+      expect(screen.queryByTestId('series-drag-chart')).toBeNull();
+    });
   });
 });

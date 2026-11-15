@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   N_PRODUCTS,
   PREP_PRODUCTS,
   PREP_RISK_GROUPS,
@@ -65,6 +75,89 @@ function ShareCell(props: { value: number; label: string; onCommit: (v: number) 
         if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
       }}
     />
+  );
+}
+
+const PRODUCT_COLOURS = [
+  '#1d4ed8',
+  '#dc2626',
+  '#059669',
+  '#d97706',
+  '#7c3aed',
+  '#0891b2',
+  '#db2777',
+];
+
+/** Read-only stacked-area chart of Product shares (100% stacked) by year for one series. */
+export function PrepMixChart(props: {
+  values: readonly number[];
+  firstYear: number;
+  finalYear: number;
+  label: string;
+}) {
+  const { values, firstYear, finalYear } = props;
+  const n = finalYear - firstYear + 1;
+  const x0 = Math.max(2010, firstYear);
+  const data = useMemo(() => {
+    const rows: Record<string, number>[] = [];
+    for (let year = x0; year <= finalYear; year++) {
+      const mix = mixAt(values, n, year - firstYear);
+      const row: Record<string, number> = { year };
+      PREP_PRODUCTS.forEach((p, i) => (row[p.id] = mix[i] ?? 0));
+      rows.push(row);
+    }
+    return rows;
+  }, [values, n, x0, firstYear, finalYear]);
+  const shown = PREP_PRODUCTS.map((p, i) => ({ p, i })).filter(({ p }) =>
+    data.some((r) => (r[p.id] ?? 0) > 0),
+  );
+  return (
+    <figure data-testid="mix-chart" aria-label={props.label} className="space-y-1">
+      <figcaption className="text-sm font-medium">Product shares by year</figcaption>
+      {shown.length === 0 ? (
+        <p className="text-sm text-gray-600">No Product has a share in any year.</p>
+      ) : (
+        <div style={{ width: '100%', height: 240 }}>
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
+            minWidth={200}
+            minHeight={200}
+            initialDimension={{ width: 720, height: 240 }}
+          >
+            <AreaChart
+              data={data}
+              stackOffset="expand"
+              margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="year" type="number" domain={[x0, finalYear]} />
+              <YAxis tickFormatter={(v: number) => `${Math.round(v * 100)}%`} width={48} />
+              <Tooltip
+                formatter={(v: unknown, name: unknown) => [
+                  `${Math.round(Number(v) * 1000) / 10}%`,
+                  String(name),
+                ]}
+              />
+              <Legend />
+              {shown.map(({ p, i }) => (
+                <Area
+                  key={p.id}
+                  type="monotone"
+                  dataKey={p.id}
+                  name={p.label}
+                  stackId="mix"
+                  stroke={PRODUCT_COLOURS[i % PRODUCT_COLOURS.length]}
+                  fill={PRODUCT_COLOURS[i % PRODUCT_COLOURS.length]}
+                  fillOpacity={0.75}
+                  isAnimationActive={false}
+                />
+              ))}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </figure>
   );
 }
 
@@ -315,6 +408,14 @@ export function PrepMixEditor({
             <p className="text-sm text-gray-600">Edited by {scenario.edits[selKey]!.editedBy}.</p>
           )}
 
+          {saved && (
+            <PrepMixChart
+              values={saved}
+              firstYear={m.firstYear}
+              finalYear={m.finalYear}
+              label={`Product shares, ${SEX_LABEL[sel.sex]} · ${sel.group.label}`}
+            />
+          )}
           <div className="max-h-96 overflow-auto rounded border">
             <table className="w-full text-sm">
               <caption className="sr-only">Yearly PrEP product mix (percent)</caption>

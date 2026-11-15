@@ -24,6 +24,7 @@ test.describe('ART coverage editor', () => {
     await inputsSubTab(page, 'ART coverage').click();
     const art = page.getByTestId('art-coverage-editor');
     await art.getByRole('button', { name: /Female/ }).click();
+    await art.getByTestId('values-details').locator('summary').click();
     const baselineValue = Number(await art.getByLabel('ART coverage 2030').inputValue());
     expect(baselineValue).toBeGreaterThan(60); // so 60% is a genuine lowering
     await art.getByLabel('Reach (%)').fill('60');

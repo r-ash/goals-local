@@ -18,8 +18,7 @@ import {
 } from '@lf-local/domain';
 
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
-import { SeriesDragChart } from './SeriesDragChart';
-import { useLocks } from '../lib/locks';
+import { LockedDragChart } from './LockedDragChart';
 import type { EditConflict } from '../lib/conflicts';
 
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
@@ -38,41 +37,6 @@ export interface PrepCoverageEditorProps {
   scenarioId?: string;
   /** Colour of the Scenario's line in the chart. */
   colour?: string;
-}
-
-/** The drag chart for one series, with this device's manual locks. */
-function PrepDragChart(props: {
-  baseline: Baseline;
-  values: number[];
-  seriesKey: string;
-  projectId: string;
-  scenarioId: string;
-  colour?: string;
-  label: string;
-  onCommit: (values: number[]) => string | null;
-  onError: (message: string | null) => void;
-}) {
-  const m = props.baseline.metadata;
-  const { locks, toggle } = useLocks(
-    props.projectId,
-    props.scenarioId,
-    props.seriesKey,
-    m.goalsBaseYear,
-  );
-  return (
-    <SeriesDragChart
-      values={props.values}
-      baseline={readSeries(props.baseline, props.seriesKey)}
-      firstYear={m.firstYear}
-      finalYear={m.finalYear}
-      goalsBaseYear={m.goalsBaseYear}
-      lockedYears={locks}
-      onToggleLock={toggle}
-      onSetEdit={(v) => props.onError(props.onCommit(v))}
-      colour={props.colour}
-      label={props.label}
-    />
-  );
 }
 
 /** Series (sex x Risk group) that have a PrEP coverage input, female MSM groups excluded. */
@@ -304,9 +268,10 @@ export function PrepCoverageEditor({
           {edited && (
             <p className="text-sm text-gray-600">Edited by {scenario.edits[selKey]!.editedBy}.</p>
           )}
-          <PrepDragChart
-            baseline={baseline}
+          <LockedDragChart
+            metadata={m}
             values={selValues}
+            baselineValues={readSeries(baseline, selKey)}
             seriesKey={selKey}
             projectId={projectId}
             scenarioId={scenarioId}

@@ -18,6 +18,7 @@ import {
 
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import { LockedDragChart } from './LockedDragChart';
 import type { EditConflict } from '../lib/conflicts';
 
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
@@ -31,6 +32,11 @@ export interface ArtCoverageEditorProps {
   /** Conflicts in this Scenario (concurrent Edits to one series). */
   conflicts?: EditConflict[];
   onResolveConflict?: (key: string, edit: Edit) => void;
+  /** Identify the Project and Scenario so manual locks (this device only) are kept per series. */
+  projectId?: string;
+  scenarioId?: string;
+  /** Colour of the Scenario's line in the chart. */
+  colour?: string;
 }
 
 function CoverageCell(props: {
@@ -89,6 +95,9 @@ export function ArtCoverageEditor({
   onRevert,
   conflicts = [],
   onResolveConflict,
+  projectId = '',
+  scenarioId = '',
+  colour,
 }: ArtCoverageEditorProps) {
   const m = baseline.metadata;
   const bi = baseYearIndex(m);
@@ -117,6 +126,10 @@ export function ArtCoverageEditor({
   const edited = selKey ? selKey in scenario.edits : false;
   const perc = selected ? artBaselineIsPerc(baseline, selected) : [];
   const raw = selKey ? readSeries(baseline, selKey) : [];
+  const editableBase = selected ? artEditableBaseline(baseline, selected) : [];
+  // History years the Baseline gives as numbers on ART: no coverage to plot.
+  const gapYears = perc.flatMap((isPerc, y) => (y <= bi && !isPerc ? [m.firstYear + y] : []));
+  const firstCoverageYear = perc.findIndex((isPerc) => isPerc) + m.firstYear;
 
   function commit(key: string, values: number[]): string | null {
     const problems = validateEdit(baseline, key, values);
@@ -126,20 +139,13 @@ export function ArtCoverageEditor({
   }
 
   return (
-    <div
-      data-testid="art-coverage-editor"
-      className="grid gap-4 @3xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @3xl:items-start"
-    >
-      <h4 className="font-semibold @3xl:col-span-2">ART coverage — {scenario.name}</h4>
-      <p className="text-sm text-gray-600 @3xl:col-span-2">
+    <div data-testid="art-coverage-editor" className="grid gap-4">
+      <h4 className="font-semibold">ART coverage — {scenario.name}</h4>
+      <p className="text-sm text-gray-600">
         Fraction of adults (15+) of each sex living with HIV who are on ART. Edits set coverage for
         every year after the Goals base year ({m.goalsBaseYear}). Showing {showYear}.
       </p>
-      <div
-        role="group"
-        aria-label="ART coverage series"
-        className="grid gap-2 sm:grid-cols-2 @3xl:col-start-1 @3xl:max-h-[34rem] @3xl:grid-cols-1 @3xl:overflow-y-auto"
-      >
+      <div role="group" aria-label="ART coverage series" className="grid gap-2 sm:grid-cols-2">
         {SEXES.map((sex) => {
           const key = keyOf(sex);
           const vals = valuesFor(sex);
@@ -173,10 +179,7 @@ export function ArtCoverageEditor({
       </div>
 
       {selected && selKey && selValues && (
-        <div
-          data-testid="art-detail"
-          className="min-w-0 space-y-3 @3xl:col-start-2 @3xl:row-start-3"
-        >
+        <div data-testid="art-detail" className="min-w-0 space-y-3">
           <h5 className="font-medium">{SEX_LABEL[selected]} · Adults 15+</h5>
           {conflicts
             .filter((c) => c.seriesKey === selKey)
@@ -237,7 +240,7 @@ export function ArtCoverageEditor({
           </form>
           <p className="text-sm text-gray-600">
             Linear from the Goals base year ({m.goalsBaseYear}) coverage, then held after the target
-            year.{' '}
+            year. This helper and the Values table ignore your locked years.{' '}
             {perc[bi] === false &&
               'The Baseline base year is a number on ART, so the ramp starts from 0%. '}
             Years before the base year that the Baseline gives as numbers are shown as numbers.
@@ -250,60 +253,82 @@ export function ArtCoverageEditor({
           {edited && (
             <p className="text-sm text-gray-600">Edited by {scenario.edits[selKey]!.editedBy}.</p>
           )}
-          <div className="max-h-72 overflow-auto rounded border">
-            <table className="w-full text-sm">
-              <caption className="sr-only">Yearly ART coverage</caption>
-              <thead className="sticky top-0 bg-white">
-                <tr>
-                  <th className="px-2 py-1 text-left">Year</th>
-                  <th className="px-2 py-1 text-right">Coverage</th>
-                  <th className="px-2 py-1 text-right">Baseline</th>
-                </tr>
-              </thead>
-              <tbody>
-                {selValues.map((v, y) => {
-                  const year = m.firstYear + y;
-                  if (year < m.goalsBaseYear - 5) return null;
-                  const editable = y > bi;
-                  return (
-                    <tr
-                      key={year}
-                      className={editable ? '' : 'bg-gray-100 text-gray-500'}
-                      data-testid={editable ? 'art-year-row' : 'art-history-row'}
-                    >
-                      <td className="px-2 py-1">
-                        {year}
-                        {!editable && <span className="sr-only"> (history, read-only)</span>}
-                      </td>
-                      <td className="px-2 py-1 text-right">
-                        {editable ? (
-                          <CoverageCell
-                            value={v}
-                            label={`ART coverage ${year}`}
-                            onCommit={(nv) =>
-                              commit(
-                                selKey,
-                                selValues.map((x, i) => (i === y ? nv : x)),
-                              )
-                            }
-                          />
-                        ) : perc[y] ? (
-                          pct(v)
-                        ) : (
-                          `${Math.round(v).toLocaleString('en')} on ART`
-                        )}
-                      </td>
-                      <td className="px-2 py-1 text-right text-gray-500">
-                        {perc[y]
-                          ? pct(raw[y] ?? 0)
-                          : `${Math.round(raw[y] ?? 0).toLocaleString('en')} on ART`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <LockedDragChart
+            metadata={m}
+            values={selValues}
+            baselineValues={editableBase}
+            seriesKey={selKey}
+            projectId={projectId}
+            scenarioId={scenarioId}
+            colour={colour}
+            label={`ART coverage, ${SEX_LABEL[selected]} · Adults 15+`}
+            gapYears={gapYears}
+            leftAnchorAtBase={perc[bi] ? (editableBase[bi] ?? 0) : 0}
+            onCommit={(v) => commit(selKey, v)}
+            onError={setHelperError}
+          />
+          {gapYears.length > 0 && (
+            <p data-testid="art-gap-note" className="text-sm text-gray-600">
+              History before {firstCoverageYear} is given as numbers on ART, not coverage.
+            </p>
+          )}
+          <details data-testid="values-details" className="rounded border">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Values</summary>
+            <div className="max-h-72 overflow-auto border-t">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Yearly ART coverage</caption>
+                <thead className="sticky top-0 bg-white">
+                  <tr>
+                    <th className="px-2 py-1 text-left">Year</th>
+                    <th className="px-2 py-1 text-right">Coverage</th>
+                    <th className="px-2 py-1 text-right">Baseline</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selValues.map((v, y) => {
+                    const year = m.firstYear + y;
+                    if (year < m.goalsBaseYear - 5) return null;
+                    const editable = y > bi;
+                    return (
+                      <tr
+                        key={year}
+                        className={editable ? '' : 'bg-gray-100 text-gray-500'}
+                        data-testid={editable ? 'art-year-row' : 'art-history-row'}
+                      >
+                        <td className="px-2 py-1">
+                          {year}
+                          {!editable && <span className="sr-only"> (history, read-only)</span>}
+                        </td>
+                        <td className="px-2 py-1 text-right">
+                          {editable ? (
+                            <CoverageCell
+                              value={v}
+                              label={`ART coverage ${year}`}
+                              onCommit={(nv) =>
+                                commit(
+                                  selKey,
+                                  selValues.map((x, i) => (i === y ? nv : x)),
+                                )
+                              }
+                            />
+                          ) : perc[y] ? (
+                            pct(v)
+                          ) : (
+                            `${Math.round(v).toLocaleString('en')} on ART`
+                          )}
+                        </td>
+                        <td className="px-2 py-1 text-right text-gray-500">
+                          {perc[y]
+                            ? pct(raw[y] ?? 0)
+                            : `${Math.round(raw[y] ?? 0).toLocaleString('en')} on ART`}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </div>
       )}
     </div>

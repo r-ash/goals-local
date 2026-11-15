@@ -22,6 +22,8 @@ export interface SeriesDragChartProps {
   onSetEdit: (values: number[]) => void;
   /** Overrides the base-year value used as the left anchor (see `reshapeSeries`). */
   leftAnchorAtBase?: number;
+  /** Years that hold no coverage (e.g. ART history given as numbers): no point, and a gap in the lines. */
+  gapYears?: readonly number[];
   /** Line and point colour for free and manually locked years. */
   colour?: string;
   /** Accessible name of the chart. */
@@ -65,6 +67,7 @@ export function SeriesDragChart(props: SeriesDragChartProps) {
     onToggleLock,
     onSetEdit,
     leftAnchorAtBase,
+    gapYears,
     colour = '#1d4ed8',
     label = 'Coverage chart',
   } = props;
@@ -74,6 +77,7 @@ export function SeriesDragChart(props: SeriesDragChartProps) {
   const span = Math.max(1, finalYear - x0);
   const xOf = (year: number) => ML + ((year - x0) / span) * PLOT_W;
   const step = PLOT_W / span;
+  const gaps = useMemo(() => new Set(gapYears ?? []), [gapYears]);
   const manual = useMemo(() => new Set(lockedYears), [lockedYears]);
   const isHist = (y: number) => isHistoryYear(y, goalsBaseYear);
   const valueAt = (arr: readonly number[], y: number) => arr[y - firstYear] ?? 0;
@@ -93,7 +97,7 @@ export function SeriesDragChart(props: SeriesDragChartProps) {
 
   const shown = drag ? drag.preview : values;
   let autoMax = 0.1;
-  for (const y of years)
+  for (const y of years.filter((yr) => !gaps.has(yr)))
     autoMax = Math.max(autoMax, valueAt(values, y) * 1.2, valueAt(baseline, y));
   const autoMaxClamped = Math.min(1, Math.max(0.1, autoMax));
   // never rescale mid-drag: the axis is frozen at pointer-down
@@ -223,11 +227,19 @@ export function SeriesDragChart(props: SeriesDragChartProps) {
     }
   }
 
-  const path = (arr: readonly number[], from: number) =>
-    years
-      .filter((y) => y >= from)
-      .map((y) => `${xOf(y)},${yOf(valueAt(arr, y))}`)
-      .join(' ');
+  /** Polyline point lists, broken at gap years. */
+  const paths = (arr: readonly number[]): string[] => {
+    const out: string[] = [];
+    let cur: string[] = [];
+    for (const y of years) {
+      if (gaps.has(y)) {
+        if (cur.length) out.push(cur.join(' '));
+        cur = [];
+      } else cur.push(`${xOf(y)},${yOf(valueAt(arr, y))}`);
+    }
+    if (cur.length) out.push(cur.join(' '));
+    return out;
+  };
 
   const step_ = niceStep(yMax);
   const ticks: number[] = [];
@@ -286,24 +298,31 @@ export function SeriesDragChart(props: SeriesDragChartProps) {
                   {y}
                 </text>
               ))}
-            <polyline
-              data-testid="baseline-line"
-              points={path(baseline, x0)}
-              fill="none"
-              stroke="#9ca3af"
-              strokeWidth={1.5}
-              strokeDasharray="5 4"
-              opacity={0.8}
-            />
-            <polyline
-              data-testid="scenario-line"
-              points={path(shown, x0)}
-              fill="none"
-              stroke={colour}
-              strokeWidth={2.5}
-              strokeLinejoin="round"
-            />
+            {paths(baseline).map((pts, i) => (
+              <polyline
+                key={i}
+                data-testid="baseline-line"
+                points={pts}
+                fill="none"
+                stroke="#9ca3af"
+                strokeWidth={1.5}
+                strokeDasharray="5 4"
+                opacity={0.8}
+              />
+            ))}
+            {paths(shown).map((pts, i) => (
+              <polyline
+                key={i}
+                data-testid="scenario-line"
+                points={pts}
+                fill="none"
+                stroke={colour}
+                strokeWidth={2.5}
+                strokeLinejoin="round"
+              />
+            ))}
             {years.map((y) => {
+              if (gaps.has(y)) return null;
               const v = valueAt(shown, y);
               const cx = xOf(y);
               const cy = yOf(v);
