@@ -80,7 +80,7 @@ export function ImpactTable(props: {
                       : '';
               return (
                 <tr key={s.id} data-testid={`impact-row-${s.id}`} className="border-b">
-                  <td className="pr-4">
+                  <td className="pr-4 whitespace-nowrap">
                     <span
                       aria-hidden="true"
                       className="mr-2 inline-block h-3 w-3 rounded-full"

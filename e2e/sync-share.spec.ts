@@ -51,7 +51,10 @@ test('a shared link opens the same Project (and Scenarios) for another Collabora
     const scenarios = b.page.getByRole('list', { name: 'Scenarios' });
     await expect(scenarios).toContainText('Baseline scenario', { timeout: 60_000 });
     await expect(scenarios).toContainText('Scenario 2');
-    // ... and it is now in B's local Project list.
+    // ... and it is now in B's local Project list (let B's copy settle before navigating away).
+    await expect(b.page.getByTestId('sync-status')).toHaveAttribute('data-status', 'synced', {
+      timeout: 20_000,
+    });
     await b.page.goto('/');
     await expect(b.page.getByRole('list', { name: 'Projects' }).getByRole('link')).toHaveCount(1);
     // B got a generated display name of their own (separate storage), not A's.

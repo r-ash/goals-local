@@ -42,10 +42,18 @@ export function IndicatorChart(props: {
         <ResponsiveContainer width="100%" height="100%" minWidth={200} minHeight={200}>
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="year" type="number" domain={[2010, finalYear]} />
-            <YAxis tickFormatter={fmt} width={84} />
+            <XAxis
+              dataKey="year"
+              type="number"
+              domain={[2010, finalYear]}
+              tick={{ fontSize: 12 }}
+            />
+            <YAxis tickFormatter={fmt} width={72} tick={{ fontSize: 12 }} />
             <Tooltip formatter={fmt} />
-            <Legend />
+            <Legend
+              wrapperStyle={{ fontSize: 12 }}
+              formatter={(value: string) => <span style={{ color: '#334155' }}>{value}</span>}
+            />
             <ReferenceLine
               x={goalsBaseYear}
               stroke="#6b7280"

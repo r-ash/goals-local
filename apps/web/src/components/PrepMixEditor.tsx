@@ -131,15 +131,27 @@ export function PrepMixChart(props: {
               margin={{ top: 8, right: 16, bottom: 8, left: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="year" type="number" domain={[x0, finalYear]} />
-              <YAxis tickFormatter={(v: number) => `${Math.round(v * 100)}%`} width={48} />
+              <XAxis
+                dataKey="year"
+                type="number"
+                domain={[x0, finalYear]}
+                tick={{ fontSize: 12 }}
+              />
+              <YAxis
+                tickFormatter={(v: number) => `${Math.round(v * 100)}%`}
+                width={44}
+                tick={{ fontSize: 12 }}
+              />
               <Tooltip
                 formatter={(v: unknown, name: unknown) => [
                   `${Math.round(Number(v) * 1000) / 10}%`,
                   String(name),
                 ]}
               />
-              <Legend />
+              <Legend
+                wrapperStyle={{ fontSize: 12 }}
+                formatter={(value: string) => <span style={{ color: '#334155' }}>{value}</span>}
+              />
               {shown.map(({ p, i }) => (
                 <Area
                   key={p.id}

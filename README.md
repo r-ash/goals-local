@@ -41,6 +41,25 @@ using DevTools throttling (which does not close an open WebSocket).
 Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
 installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).
 
+## Using the app
+
+- **Projects page:** "Import PJNZ" (or drop a file) creates a Project; "Open Project file" merges a
+  `.lfproj`; "Offline tools" is a collapsible panel.
+- **Project page:** the left sidebar lists Scenarios (Run, and a `⋯` menu for the rest). Tabs: Inputs
+  (PrEP coverage, PrEP product mix, ART coverage) and Results.
+- **Drag chart** (PrEP and ART coverage): drag a free point up or down to reshape the series, and
+  lock years to hold them (padlock row, right-click, long-press, or `L`). History years are
+  always locked. Your locks stay on this device. Arrow keys nudge a focused point.
+- **History:** the clock icon in the header opens a view-only list of what changed, when and who did
+  it. Each device gets a generated name such as `wandering_wombat`; click it in the header to
+  change it. Times come from each Collaborator's device.
+
+## Screenshots for review
+
+`LF_SCREENSHOTS=1 pnpm exec playwright test e2e/final-screenshots.spec.ts` writes
+`.scratch/history-ui-chart-editor/screenshots/final-*.png` (1440x900 and 1024x768). Other specs also
+write their own screenshots when `LF_SCREENSHOTS` is set.
+
 ## Importer and reference outputs
 
 `POST http://localhost:8000/import` (multipart field `file`) turns a Goals PJNZ into a gzipped

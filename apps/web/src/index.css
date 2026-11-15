@@ -1,5 +1,14 @@
 @import 'tailwindcss';
 
+/* Tailwind v4 defaults borders to currentColor (black); use a light neutral like the UI kit expects. */
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: #cbd5e1;
+  }
+}
+
 body {
   background: #f8fafc;
   color: #0f172a;

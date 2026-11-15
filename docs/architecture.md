@@ -49,7 +49,7 @@ The central idea (ADR-0001, ADR-0002):
 
 | Layer | Where | What it does | Depends on |
 | --- | --- | --- | --- |
-| **UI** | `apps/web/src/pages`, `apps/web/src/components` | React views: Project list, Project page, the three Intervention editors, charts, Impact table, Conflict panel | App services, domain |
+| **UI** | `apps/web/src/pages`, `apps/web/src/components`, `apps/web/src/components/ui` | React views: Project list, Project page (header, Scenario sidebar, tabs), the three Intervention editors, drag chart, History blade, charts, Impact table, Conflict panel; plus the small UI kit | App services, domain |
 | **App services** | `apps/web/src/lib` | Glue between the UI and the outside world: Repo setup (`repo.ts`), Project registry and import (`projects.ts`), routing helpers, sync status, Conflicts, Project file, Results cache, model runner, offline import, PJNZ export | automerge-repo, domain, model-wasm |
 | **Domain** | `packages/domain` | Pure TypeScript with no React and no Automerge runtime: Baseline binary format, Input series layout, Edits and validation, `applyScenario`, Indicator formulas, Impact, CSV | nothing (fflate only) |
 | **Model** | `packages/model-wasm` | Vendored leapfrog C++ (`vendor/leapfrog-core`) compiled to WASM with Emscripten. Includes a TypeScript wrapper and a Web Worker. Implements the domain's `ModelRunner` interface | domain (types) |
@@ -69,6 +69,8 @@ You can inspect all of these in Chrome DevTools under **Application**.
 | Project docs and Baseline docs (Automerge binary: incremental changes plus compacted snapshots, keyed by document id) | IndexedDB database **`lf-local`** (`IndexedDBStorageAdapter` in `apps/web/src/lib/repo.ts`) | Yes, via the sync server |
 | List of Projects shown on this device's Projects page | localStorage key **`lf-local:projects`** (an array of `automerge:` URLs) | No |
 | Your display name (generated `adjective_animal` on first load; shown as `editedBy` and stamped on every Project doc change) | localStorage key **`lf-local:displayName`** | No |
+| Your manual Locked years: `{projectId: {scenarioId: {seriesKey: [years]}}}` (`lib/locks.ts`; personal, never part of an Edit) | localStorage key **`lf-local:locks`** | No |
+| Last selected Project page tab and Inputs sub-tab (`lib/tabMemory.ts`) | localStorage key **`lf-local:tabs`** | No |
 | Last Results per Scenario, with the input hash they came from | IndexedDB database **`lf-local-results`** | No (ADR-0001) |
 | App shell, JS, the WASM model | Cache Storage (Workbox precache), **production builds only** | n/a |
 | Pyodide offline-import tools (~42 MB, only when requested) | Cache Storage **`lf-pyodide`**, production builds only | n/a |
@@ -219,7 +221,74 @@ The charts use **Recharts** (`LineChart`) in `apps/web/src/components/IndicatorC
 - **Accessible table.** Each chart has a visually hidden `<table>` with the same numbers, for screen
   readers and for the e2e tests to assert on.
 
-The Intervention editors are plain editable tables, one input per year after the Goals base year.
+The Intervention editors keep the exact-values year table (in a collapsible Values section for PrEP
+coverage and ART coverage; see the drag chart below).
+
+## UI kit and Project page layout
+
+- **UI kit** (`apps/web/src/components/ui/`): shadcn-style source, owned by this repo, built on
+  Radix primitives, `lucide-react` icons and Tailwind. It has Button, IconButton (with Tooltip),
+  DropdownMenu, Tabs, Sheet (the blade), Dialog, AlertDialog, Badge and Tooltip. There is no heavy
+  component library. Every icon-only button has an `aria-label` that matches its tooltip, and an
+  e2e test asserts it.
+- **Tailwind v4 note:** borders default to `currentColor`. `index.css` sets a light neutral default
+  border colour in `@layer base`, so plain `border` classes look right.
+- **Project page** (`pages/ProjectPage.tsx`):
+  - A header bar has the app name, display name control and sync badge.
+  - A Project title row carries icon buttons for Share link, Download Project file and History.
+  - A left sidebar lists Scenarios (`ScenarioSidebarItem`): colour dot, name, Reference badge,
+    Results status pill, Run, and a `⋯` menu for Rename, Duplicate, Set as Reference, Download as
+    PJNZ and Delete (confirm dialog).
+  - The main area has **Inputs** and **Results** tabs. Inputs has sub-tabs for the three
+    Interventions. Results has the Indicator charts, a show/hide legend, Impact and Download CSV.
+  - Below about 900 px the sidebar stacks above the tabs.
+  - The last tab is remembered per device (`lib/tabMemory.ts`).
+
+## History and the author stamp
+
+- **Author stamp.** Every change to a Project doc goes through one helper, `lib/projectChange.ts`,
+  and records `{"v":1,"by":"<display name>","action"?:"..."}` as the Automerge change message
+  (`packages/domain/src/changeMessage.ts` encodes and parses it). `action` is a hint for things a
+  diff can't tell apart, such as `resolve-conflict`.
+- **Display names.** On first load a device gets a generated `adjective_animal` name
+  (`packages/domain/src/names.ts`), stored in `lf-local:displayName`. A stored name is never
+  replaced.
+- **Derivation** (`lib/history.ts`, pure, tested with real Automerge documents). It runs only when
+  the blade opens and is memoised by document heads:
+  1. Walk the change graph. Diff each change against its parents with `Automerge.diff`.
+  2. Turn the patches into **History entries** in domain language (Edit set or reverted, Conflict
+     resolved, Scenario added, renamed, duplicated or deleted, Reference changed, Project renamed
+     or created). The message hint is used where a diff is ambiguous. Older changes with no
+     message show "Unknown", or the Edit's own `editedBy`.
+  3. Collapse adjacent entries by the same author for the same Input series of the same Scenario
+     that are less than 5 minutes apart (`collapseEntries`). A drag therefore gives one entry.
+  4. Summaries use the year with the largest absolute change.
+- **Blade** (`components/HistoryBlade.tsx`, a Sheet): newest first, day headings, relative times
+  with the exact time on hover, a Scenario filter (deleted Scenarios keep their last name and
+  show "(deleted)"), expandable per-year tables, and a footnote that times come from each
+  Collaborator's device. It updates live from the `DocHandle` `change` event. It is view only.
+
+## The drag chart and personal locks
+
+- **Reshape rule** (`packages/domain/src/reshape.ts`, pure): when free year Y is dragged to v, the
+  years between the nearest earlier locked year and Y are interpolated. If a manually locked year
+  follows, the years in between are interpolated too and the rest is unchanged. Otherwise every
+  later year is held at v. Locked years never change. See PRD section D for worked examples.
+- **`SeriesDragChart`** (`components/SeriesDragChart.tsx`): custom SVG with pointer events and
+  `setPointerCapture`.
+  - It shows three point states: History (grey band, always locked), manually locked, and free.
+  - It has a padlock row, right-click or long-press to lock, and keyboard support (arrows change the
+    value, `L` locks).
+  - The preview is live. Release calls the existing `validateEdit` and writes **one Edit**. Escape
+    cancels.
+  - The axis does not rescale mid-drag.
+  - `LockedDragChart` wires it to this device's locks (`lib/locks.ts`) and the editors.
+- **Where locks live:** localStorage key `lf-local:locks`, as calendar years per Project, Scenario
+  and series key. They are not in the Edit and are not synced. Reverting a series clears its
+  locks, and duplicating a Scenario does not copy them. The "Reach X%" helper and the Values table
+  ignore locks.
+- ART coverage plots only the history years that hold a coverage (a gap otherwise); PrEP product
+  mix has a read-only stacked-area chart (`PrepMixChart` in `PrepMixEditor.tsx`).
 
 ## Importing a PJNZ
 

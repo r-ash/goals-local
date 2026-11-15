@@ -13,3 +13,9 @@ const shutdown = async () => {
 };
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+
+// automerge-repo rejects a promise (withTimeout, 60 s) when a peer asks for a document nobody has.
+// That must not take the whole relay down for every other Collaborator.
+process.on('unhandledRejection', (reason) => {
+  console.error('sync-server: unhandled rejection (ignored):', reason);
+});
