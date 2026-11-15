@@ -23,6 +23,7 @@ pnpm exec playwright install chromium   # once, for e2e
 | Command           | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
 | `pnpm dev`        | web (http://localhost:5173), sync-server (:3030), importer (:8000) at once |
+| `pnpm offline`    | production build + preview (http://localhost:4173, service worker on), sync-server, importer: use this to test offline / "Download offline import tools" |
 | `pnpm test`       | all unit tests: vitest in every package + importer pytest (via `uv run`)  |
 | `pnpm e2e`        | Playwright; starts web + sync-server + importer itself (reuses running)   |
 | `pnpm lint`       | eslint, prettier, tsc typecheck, ruff                                     |
@@ -33,8 +34,9 @@ pnpm exec playwright install chromium   # once, for e2e
 Sync, sharing and offline: the web app syncs with the sync-server over WebSocket (`VITE_SYNC_URL`,
 default `ws://localhost:3030`) and works without it. "Share" gives a link (`/#/project/<id>`) that
 opens the Project for another Collaborator. The PWA service worker exists only in production builds:
-`pnpm build && pnpm --filter @lf-local/web preview` serves it on http://localhost:4173 (`pnpm e2e`
-does this itself).
+`pnpm offline` serves one on http://localhost:4173 together with the sync-server and importer
+(`pnpm e2e` does this itself). To simulate losing the connection, stop the sync-server rather than
+using DevTools throttling (which does not close an open WebSocket).
 
 Health endpoints: `GET :3030/health` (sync-server), `GET :8000/health` (importer, reports the
 installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goals` versions).

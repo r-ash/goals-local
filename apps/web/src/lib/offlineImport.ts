@@ -63,7 +63,9 @@ export async function downloadOfflineImport(
   // Without a controlling service worker nothing was cached (e.g. the dev server).
   if (!(await offlineImportReady())) {
     throw new UserFacingError(
-      'The files were downloaded but could not be saved for offline use (the app is not installed as an offline app here).',
+      import.meta.env.DEV
+        ? 'Offline tools cannot be saved on the dev server (it has no service worker). Run `pnpm offline` and use http://localhost:4173 instead.'
+        : 'The files were downloaded but could not be saved for offline use: no service worker is active on this page (e.g. a private window that blocks them).',
     );
   }
 }

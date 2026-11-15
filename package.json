@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n web,sync,importer -c cyan,magenta,yellow \"pnpm --filter @lf-local/web dev\" \"pnpm --filter @lf-local/sync-server dev\" \"pnpm --filter @lf-local/importer dev\"",
+    "offline": "pnpm --filter @lf-local/web build && concurrently -k -n web,sync,importer -c cyan,magenta,yellow \"pnpm --filter @lf-local/web preview\" \"pnpm --filter @lf-local/sync-server dev\" \"pnpm --filter @lf-local/importer dev\"",
     "build": "pnpm -r --filter '!@lf-local/importer' build",
     "build:wasm": "pnpm --filter @lf-local/model-wasm build:wasm",
     "test": "pnpm -r --workspace-concurrency=1 test",

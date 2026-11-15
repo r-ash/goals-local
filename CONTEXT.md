@@ -39,6 +39,10 @@ _Avoid_: Programme, service, indicator
 The last year of the **Baseline** that reflects observed programme data; **Interventions** only take effect in years after it. Years up to and including it are history and cannot be edited.
 _Avoid_: Start year, current year
 
+**Locked year**:
+A year of an **Input series** that stays fixed while the user reshapes the rest of the series. Years up to and including the **Goals base year** are always locked. A user may lock or unlock other years as a personal editing aid. These manual locks belong to that user on that device: they are not part of the **Edit** and are not shared with **Collaborators**.
+_Avoid_: Pinned, frozen, anchor
+
 **Risk group**:
 A Goals population stratum defined by sexual or injecting behaviour: not sexually active, low-, medium- and high-risk heterosexual, people who inject drugs, and MSM (low, medium, high risk, and MSM who inject drugs).
 _Avoid_: FSW / clients (high-risk heterosexual approximates these but is not the same thing), key population
@@ -61,7 +65,7 @@ _Avoid_: Treatment coverage, number on ART (the Baseline may express past years 
 ### Collaboration
 
 **Collaborator**:
-Anyone who holds a **Project**'s share link or **Project file**. All Collaborators can view and edit; there are no roles. Identified only by a self-chosen display name.
+Anyone who holds a **Project**'s share link or **Project file**. All Collaborators can view and edit; there are no roles. Identified only by a display name. Each device starts with a generated name (such as "wandering_wombat"), which the Collaborator can change at any time.
 _Avoid_: User account, owner, member
 
 **Project file**:
@@ -71,6 +75,14 @@ _Avoid_: Export, backup, PJNZ (a Project file is not a PJNZ)
 **Conflict**:
 Two collaborators made different **Edits** to the same **Input series** of the same **Scenario** without seeing each other's change. One version is kept; the other remains visible and can be adopted.
 _Avoid_: Clash, merge error
+
+**History**:
+The record of every change made to a **Project**: what changed, when and by which **Collaborator**. Made of **History entries**. Kept forever and shared with the Project.
+_Avoid_: Audit log, changelog, versions
+
+**History entry**:
+One meaningful change in a **Project**'s **History**, described in domain terms (e.g. an **Edit** set or reverted, a **Scenario** added or renamed, a **Conflict** resolved). Repeated changes by one Collaborator to the same **Input series** in quick succession form a single entry.
+_Avoid_: Commit, change, revision
 
 ### Outputs
 
