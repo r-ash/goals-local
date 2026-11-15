@@ -68,6 +68,7 @@ test('two Collaborators see each other in History, live', async ({ browser }) =>
     await expect(editRow.getByRole('table')).toContainText('50%');
     if (process.env.LF_SCREENSHOTS) {
       mkdirSync(SHOTS, { recursive: true });
+      await b.page.setViewportSize({ width: 1440, height: 900 });
       await b.page.waitForTimeout(400);
       await b.page.screenshot({ path: resolve(SHOTS, '04-history-blade-1440x900.png') });
       await b.page.setViewportSize({ width: 1024, height: 768 });
@@ -81,13 +82,18 @@ test('two Collaborators see each other in History, live', async ({ browser }) =>
     await expect(blade(a.page)).toBeVisible();
     const before = await blade(a.page).getByTestId('history-entry').count();
     await b.page.keyboard.press('Escape');
-    await scenarioAction(b.page, 'Scale up', 'Rename');
-    await b.page.getByLabel('Scenario name').fill('Scale up B');
-    await b.page.getByRole('button', { name: 'Save name' }).click();
+    await selectScenario(b.page, 'Scale up');
+    await b.page.getByTestId('prep-coverage-editor').getByRole('button', { name: SERIES }).click();
+    await b.page.getByLabel('Reach (%)').fill('40');
+    await b.page.getByLabel('by year').fill('2032');
+    await b.page.getByRole('button', { name: 'Apply scale-up' }).click();
+    await expect(b.page.getByLabel('Coverage 2032')).toHaveValue('40');
     await expect(blade(a.page).getByTestId('history-entry')).toHaveCount(before + 1, {
       timeout: 20_000,
     });
-    await expect(blade(a.page).getByTestId('history-entry').first()).toContainText('curious_kudu');
+    const top = blade(a.page).getByTestId('history-entry').first();
+    await expect(top).toContainText('curious_kudu');
+    await expect(top).toContainText('set PrEP coverage');
   } finally {
     await a.context.close();
     await b.context.close();
