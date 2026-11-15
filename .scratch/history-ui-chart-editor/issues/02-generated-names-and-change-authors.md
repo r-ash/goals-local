@@ -1,6 +1,6 @@
 # 02 — Generated display names + author on every change
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 ## What to build
@@ -24,3 +24,15 @@ See PRD section B.
 - [ ] Full `pnpm test`, `pnpm lint` and `pnpm e2e` pass.
 
 ## Comments
+
+### Agent notes (issue 02)
+
+- Domain: `names.ts` (`generateName(random)`, 64 adjectives x 61 African animals, no duplicates) and `changeMessage.ts` (`encodeChangeMessage` / `parseChangeMessage`, tolerant of missing or invalid messages). `PLACEHOLDER_EDITOR` ("Anonymous") is removed; `setEdit`'s `editedBy` is now required.
+- Web: `lib/projectChange.ts` holds the single write path. `changeProject(handleOrChangeFn, by, fn, action?)` stamps `{v:1,by,action?}`; `createProjectDoc` creates a Project doc. `ProjectPage` wraps `useDocument`'s change function with it; `testHook` uses it with the stored display name.
+- Decision: `repo.create()` cannot carry a message and adds an unstamped, empty initial change. So `createProjectDoc` builds the doc with `A.change(A.init(), {message}, ...)` and `repo.import(A.save(doc))`. The Project doc's only change is the stamped `create-project`. `createProject` / `createProjectFromPjnz` now take `by`.
+- `DisplayNameProvider` generates and stores a name on first load (`loadOrCreateDisplayName`), never overwriting. The first-run "Choose a display name" prompt is gone; the header control only shows/edits the name (Cancel always available). e2e `sync-share` updated: A renames via the control, B asserts a generated name of the right format.
+- Action hints used: create-project, duplicate-scenario, rename-scenario, set-reference, delete-scenario, resolve-conflict, revert-edit. Add and set-edit carry no hint (a diff distinguishes them).
+- Tests: names/changeMessage unit tests (domain); `projectChange.test.ts` (real Repo: every change kind is stamped; createProject stamped; grep test that no `.change(` / `A.change(` remains in non-test web source outside `projectChange.ts`); App.test drives New/Duplicate/Rename/Set reference/Delete through the UI and decodes the change messages; sync.test covers generate / keep existing / deterministic.
+- Grep check (documented too): the grep test scans `apps/web/src` non-test files; test setup files still call `handle.change` directly (allowed).
+- `pnpm test`, `pnpm lint`, `pnpm e2e` (24) all pass. No UI layout changed, so no new screenshots (header avatar now shows generated name initials, e.g. "WW").
+- Note: "Baseline lacks prep_cov" stderr noise in web unit tests is pre-existing (small test baseline).

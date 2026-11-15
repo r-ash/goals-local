@@ -28,6 +28,7 @@ import type { AutomergeUrl } from '@automerge/automerge-repo';
 import { projectUrlFromParam } from '../lib/routes';
 import { decodeBaselineDoc, registerProject } from '../lib/projects';
 import { useDisplayName } from '../lib/displayName';
+import { changeProject, type ProjectChangeFn } from '../lib/projectChange';
 import { shareLink } from '../lib/share';
 import {
   downloadBytes,
@@ -72,7 +73,7 @@ import {
 export function ProjectPage() {
   const { id = '' } = useParams();
   const url = projectUrlFromParam(id);
-  const [project, changeProject] = useDocument<ProjectDoc>(url);
+  const [project, changeDoc] = useDocument<ProjectDoc>(url);
   // Opening a shared link adds the Project to this device's list.
   useEffect(() => {
     if (project) registerProject(url);
@@ -84,7 +85,7 @@ export function ProjectPage() {
       </p>
     );
   }
-  return <LoadedProject project={project} projectId={id} change={changeProject} />;
+  return <LoadedProject project={project} projectId={id} change={changeDoc} />;
 }
 
 interface ScenarioResults {
@@ -95,11 +96,11 @@ interface ScenarioResults {
 function LoadedProject({
   project,
   projectId,
-  change,
+  change: changeDoc,
 }: {
   project: ProjectDoc;
   projectId: string;
-  change: (fn: (d: ProjectDoc) => void) => void;
+  change: ProjectChangeFn;
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -125,6 +126,8 @@ function LoadedProject({
     }
   }
   const { editor } = useDisplayName();
+  const change = (fn: (d: ProjectDoc) => void, action?: string) =>
+    changeProject(changeDoc, editor, fn, action);
   const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
   const runner = useRunner();
@@ -258,7 +261,7 @@ function LoadedProject({
       change((d) => {
         const sc = d.scenarios[scenarioId];
         if (sc) resolveConflict(sc, key, edit);
-      }),
+      }, 'resolve-conflict'),
     onSetEdit: (key: string, values: number[]) =>
       change((d) => {
         const sc = d.scenarios[scenarioId];
@@ -268,7 +271,7 @@ function LoadedProject({
       change((d) => {
         const sc = d.scenarios[scenarioId];
         if (sc) revertEdit(sc, key);
-      }),
+      }, 'revert-edit'),
   });
 
   return (
@@ -381,10 +384,16 @@ function LoadedProject({
                   sourceFilename={m.sourceFilename}
                   onSelect={() => setSelectedId(sid)}
                   onRun={() => void run(sid)}
-                  onRename={(name) => change((d) => renameScenario(d, sid, name))}
-                  onDuplicate={() => change((d) => void duplicateScenario(d, sid))}
-                  onSetReference={() => change((d) => setReferenceScenario(d, sid))}
-                  onDelete={() => change((d) => deleteScenario(d, sid))}
+                  onRename={(name) =>
+                    change((d) => renameScenario(d, sid, name), 'rename-scenario')
+                  }
+                  onDuplicate={() =>
+                    change((d) => void duplicateScenario(d, sid), 'duplicate-scenario')
+                  }
+                  onSetReference={() =>
+                    change((d) => setReferenceScenario(d, sid), 'set-reference')
+                  }
+                  onDelete={() => change((d) => deleteScenario(d, sid), 'delete-scenario')}
                 />
               );
             })}

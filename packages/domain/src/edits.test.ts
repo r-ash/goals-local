@@ -146,15 +146,15 @@ describe('set / revert / list', () => {
     expect(first.values).not.toBe(values);
     expect(first.editedBy).toBe('Thandi');
     expect(first.editedAt).toBe('2026-01-02T00:00:00.000Z');
-    setEdit(sc, 'k', values);
+    setEdit(sc, 'k', values, 'Sipho');
     expect(sc.edits.k).not.toBe(first);
     expect(sc.edits.k!.values).not.toBe(first.values);
-    expect(sc.edits.k!.editedBy).toBe('Anonymous');
+    expect(sc.edits.k!.editedBy).toBe('Sipho');
   });
   it('revert removes the Edit; list gives edited keys', () => {
     const sc = { edits: {} as Record<string, ReturnType<typeof edit>> };
-    setEdit(sc, 'b', [1]);
-    setEdit(sc, 'a', [1]);
+    setEdit(sc, 'b', [1], 't');
+    setEdit(sc, 'a', [1], 't');
     expect(listEditedSeries(sc)).toEqual(['a', 'b']);
     revertEdit(sc, 'a');
     expect(listEditedSeries(sc)).toEqual(['b']);
@@ -285,7 +285,7 @@ describe('PrEP product mix series', () => {
     const b = makeBaseline();
     const sc = { edits: {} as Record<string, never> } as unknown as Parameters<typeof setEdit>[0];
     const v = setMixFrom(readSeries(b, KEY), years, [0, 0, 0, 0, 0, 1, 0, 0, 0, 0], 2025, false);
-    setEdit(sc, KEY, v);
+    setEdit(sc, KEY, v, 't');
     const p = applyScenario(b, sc as never);
     const mix = (p.prep_method_mix as { data: Float64Array }).data;
     expect(mix[prepMixOffset(1, 2, 5, 10)]).toBe(1);

@@ -68,7 +68,7 @@ You can inspect all of these in Chrome DevTools under **Application**.
 | --- | --- | --- |
 | Project docs and Baseline docs (Automerge binary: incremental changes plus compacted snapshots, keyed by document id) | IndexedDB database **`lf-local`** (`IndexedDBStorageAdapter` in `apps/web/src/lib/repo.ts`) | Yes, via the sync server |
 | List of Projects shown on this device's Projects page | localStorage key **`lf-local:projects`** (an array of `automerge:` URLs) | No |
-| Your display name (shown as `editedBy`) | localStorage key **`lf-local:displayName`** | No |
+| Your display name (generated `adjective_animal` on first load; shown as `editedBy` and stamped on every Project doc change) | localStorage key **`lf-local:displayName`** | No |
 | Last Results per Scenario, with the input hash they came from | IndexedDB database **`lf-local-results`** | No (ADR-0001) |
 | App shell, JS, the WASM model | Cache Storage (Workbox precache), **production builds only** | n/a |
 | Pyodide offline-import tools (~42 MB, only when requested) | Cache Storage **`lf-pyodide`**, production builds only | n/a |

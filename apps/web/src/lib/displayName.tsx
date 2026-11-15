@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { PLACEHOLDER_EDITOR } from '@lf-local/domain';
+import { generateName } from '@lf-local/domain';
 import { Button } from '../components/ui';
 
 const KEY = 'lf-local:displayName';
@@ -20,32 +20,38 @@ function saveDisplayName(name: string): void {
   }
 }
 
+/** The stored name, or a freshly generated one (stored) when this device has none yet. */
+export function loadOrCreateDisplayName(random?: () => number): string {
+  const existing = loadDisplayName();
+  if (existing) return existing;
+  const name = generateName(random);
+  saveDisplayName(name);
+  return name;
+}
+
 interface DisplayNameValue {
-  /** The chosen name, or null until the user has chosen one. */
-  name: string | null;
-  /** The name to record as `editedBy`. */
+  /** This device's display name. Also what is recorded as `editedBy` and on every change. */
+  name: string;
+  /** Same as `name`; kept for call sites that record an author. */
   editor: string;
   setName(name: string): void;
 }
 
 const Ctx = createContext<DisplayNameValue>({
-  name: null,
-  editor: PLACEHOLDER_EDITOR,
+  name: 'unknown',
+  editor: 'unknown',
   setName: () => {},
 });
 
 export function DisplayNameProvider({ children }: { children: ReactNode }) {
-  const [name, setNameState] = useState<string | null>(() => loadDisplayName());
+  const [name, setNameState] = useState<string>(() => loadOrCreateDisplayName());
   const setName = useCallback((n: string) => {
     const trimmed = n.trim();
     if (!trimmed) return;
     saveDisplayName(trimmed);
     setNameState(trimmed);
   }, []);
-  const value = useMemo(
-    () => ({ name, editor: name ?? PLACEHOLDER_EDITOR, setName }),
-    [name, setName],
-  );
+  const value = useMemo(() => ({ name, editor: name, setName }), [name, setName]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -62,14 +68,12 @@ export function initials(name: string): string {
     .join('');
 }
 
-/** Header control: prompts for a display name until one is chosen, then lets the user change it. */
+/** Header control: shows the display name and lets the user change it. */
 export function DisplayNameControl() {
   const { name, setName } = useDisplayName();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
-  const prompting = name === null || editing;
-
-  if (!prompting) {
+  if (!editing) {
     return (
       <button
         type="button"
@@ -77,7 +81,7 @@ export function DisplayNameControl() {
         aria-label={`Display name: ${name}. Change`}
         title="Change your display name"
         onClick={() => {
-          setDraft(name ?? '');
+          setDraft(name);
           setEditing(true);
         }}
       >
@@ -85,7 +89,7 @@ export function DisplayNameControl() {
           aria-hidden="true"
           className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-800"
         >
-          {initials(name ?? '')}
+          {initials(name)}
         </span>
         <strong className="font-medium" data-testid="display-name">
           {name}
@@ -105,9 +109,7 @@ export function DisplayNameControl() {
         setEditing(false);
       }}
     >
-      <label htmlFor="display-name-input">
-        {name === null ? 'Choose a display name (shown to Collaborators on your Edits)' : 'Name'}
-      </label>
+      <label htmlFor="display-name-input">Name</label>
       <input
         id="display-name-input"
         className="rounded border border-slate-300 px-2 py-1"
@@ -117,11 +119,9 @@ export function DisplayNameControl() {
       <Button type="submit" variant="primary" size="sm">
         Save display name
       </Button>
-      {editing && (
-        <Button size="sm" onClick={() => setEditing(false)}>
-          Cancel
-        </Button>
-      )}
+      <Button size="sm" onClick={() => setEditing(false)}>
+        Cancel
+      </Button>
     </form>
   );
 }

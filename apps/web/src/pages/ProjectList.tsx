@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useRepo, useDocument } from '@automerge/automerge-repo-react-hooks';
 import type { AutomergeUrl } from '@automerge/automerge-repo';
 import type { ProjectDoc } from '@lf-local/domain';
+import { useDisplayName } from '../lib/displayName';
 import {
   createProject,
   createProjectFromPjnz,
@@ -54,6 +55,7 @@ function ProjectCard({ url }: { url: AutomergeUrl }) {
 
 export function ProjectList() {
   const repo = useRepo();
+  const { editor } = useDisplayName();
   const navigate = useNavigate();
   const [urls, setUrls] = useState(() => listProjectUrls());
   const [busy, setBusy] = useState(false);
@@ -93,7 +95,7 @@ export function ProjectList() {
     setError(null);
     try {
       const bytes = await importPjnzOffline(pending, setProgress);
-      const url = createProject(repo, bytes);
+      const url = createProject(repo, bytes, editor);
       setPending(null);
       setUrls(listProjectUrls());
       navigate(projectPath(url));
@@ -115,7 +117,7 @@ export function ProjectList() {
     setError(null);
     setPending(null);
     try {
-      const url = await createProjectFromPjnz(repo, file);
+      const url = await createProjectFromPjnz(repo, file, editor);
       setUrls(listProjectUrls());
       navigate(projectPath(url));
     } catch (e) {

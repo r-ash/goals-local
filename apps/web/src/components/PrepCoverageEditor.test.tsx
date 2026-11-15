@@ -53,7 +53,7 @@ function Harness() {
         onSetEdit={(k, v) =>
           setSc((s) => {
             const next = { ...s, edits: { ...s.edits } };
-            setEdit(next, k, v);
+            setEdit(next, k, v, 't');
             return next;
           })
         }
@@ -137,10 +137,10 @@ describe('Edits in an Automerge Project document', () => {
     );
     const sid = handle.doc().scenarioOrder[0]!;
     const key = 'prep_cov|female|mrh';
-    handle.change((d) => setEdit(d.scenarios[sid]!, key, new Array(N).fill(0.1)));
+    handle.change((d) => setEdit(d.scenarios[sid]!, key, new Array(N).fill(0.1), 't'));
     const patches: Patch[] = [];
     handle.on('change', (e) => patches.push(...e.patches));
-    handle.change((d) => setEdit(d.scenarios[sid]!, key, new Array(N).fill(0.4)));
+    handle.change((d) => setEdit(d.scenarios[sid]!, key, new Array(N).fill(0.4), 't'));
     expect(handle.doc().scenarios[sid]!.edits[key]!.values).toEqual(new Array(N).fill(0.4));
     const inPlace = patches.filter(
       (p) => p.action === 'put' && typeof p.path[p.path.length - 1] === 'number',

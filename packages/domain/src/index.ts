@@ -9,3 +9,5 @@ export * from './results';
 export * from './scenarios';
 export * from './edits';
 export * from './csv';
+export * from './names';
+export * from './changeMessage';

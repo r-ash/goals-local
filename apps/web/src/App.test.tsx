@@ -3,8 +3,14 @@ import { resolve } from 'node:path';
 import { MemoryRouter } from 'react-router-dom';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as A from '@automerge/automerge';
 import { Repo } from '@automerge/automerge-repo';
-import type { ModelRunner, ProjectDoc, RawOutputs } from '@lf-local/domain';
+import {
+  parseChangeMessage,
+  type ModelRunner,
+  type ProjectDoc,
+  type RawOutputs,
+} from '@lf-local/domain';
 import { App } from './App';
 import { createProject, importPjnz, listProjectUrls, UserFacingError } from './lib/projects';
 import { RunnerProvider } from './lib/runner';
@@ -50,7 +56,7 @@ describe('importPjnz', () => {
 describe('createProject', () => {
   it('stores a Baseline doc and a Project doc with one Scenario without Edits, and registers it', async () => {
     const repo = new Repo();
-    const url = createProject(repo, smallBaseline);
+    const url = createProject(repo, smallBaseline, 'tester');
     expect(listProjectUrls()).toEqual([url]);
     const handle = await repo.find(url);
     const doc = handle.doc() as unknown as ProjectDoc;
@@ -83,7 +89,7 @@ function fakeOutputs(years: number): RawOutputs {
 describe('App', () => {
   it('lists a Project, opens it and runs the first Scenario', async () => {
     const repo = new Repo();
-    createProject(repo, smallBaseline);
+    createProject(repo, smallBaseline, 'tester');
     const run = vi.fn<ModelRunner['run']>(async (_p, y) =>
       fakeOutputs(y.finalYear - y.firstYear + 1),
     );
@@ -109,7 +115,7 @@ describe('App', () => {
   describe('Results', () => {
     async function setup() {
       const repo = new Repo();
-      const url = createProject(repo, smallBaseline);
+      const url = createProject(repo, smallBaseline, 'tester');
       const cache = memoryResultsCache();
       const run = vi.fn<ModelRunner['run']>(async (_p, y) =>
         fakeOutputs(y.finalYear - y.firstYear + 1),
@@ -234,6 +240,29 @@ describe('App', () => {
         const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
         expect(doc.referenceScenarioId).toBe(doc.scenarioOrder[1]);
       });
+    });
+
+    it("stamps every Scenario change made in the page with this device's display name", async () => {
+      localStorage.setItem('lf-local:displayName', 'curious_kudu');
+      const { repo, url } = await setup();
+      await userEvent.click(await screen.findByRole('button', { name: 'New Scenario' }));
+      await chooseMenuItem('Baseline scenario', 'Duplicate');
+      await chooseMenuItem('Baseline scenario (copy)', 'Rename');
+      const box = screen.getByLabelText('Scenario name');
+      await userEvent.clear(box);
+      await userEvent.type(box, 'Renamed{Enter}');
+      await chooseMenuItem('Renamed', 'Set as Reference Scenario');
+      await chooseMenuItem('Renamed', /Delete/);
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm delete' }));
+      const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
+      await waitFor(() => expect(doc.scenarioOrder).toHaveLength(2));
+      const created = A.getAllChanges(doc as A.Doc<ProjectDoc>).map((c) =>
+        parseChangeMessage(A.decodeChange(c).message),
+      );
+      // 1 create + add + duplicate + rename + set reference + delete
+      expect(created.length).toBeGreaterThanOrEqual(6);
+      expect(created.slice(1).every((m) => m?.by === 'curious_kudu')).toBe(true);
+      expect(created[0]?.by).toBe('tester');
     });
 
     it('selecting a Scenario shows it in the Inputs tab', async () => {

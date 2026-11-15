@@ -1,11 +1,11 @@
 import type { AutomergeUrl, Repo } from '@automerge/automerge-repo';
+import { createProjectDoc } from './projectChange';
 import {
   decodeBaseline,
   defaultProjectName,
   newProjectDoc,
   type Baseline,
   type BaselineDoc,
-  type ProjectDoc,
 } from '@lf-local/domain';
 
 export const IMPORTER_URL: string =
@@ -72,10 +72,12 @@ export async function importPjnz(file: File, importerUrl = IMPORTER_URL): Promis
 }
 
 /** Creates the Baseline doc and Project doc in the Repo and registers the Project locally. */
-export function createProject(repo: Repo, baselineBytes: Uint8Array): AutomergeUrl {
+export function createProject(repo: Repo, baselineBytes: Uint8Array, by: string): AutomergeUrl {
   const baseline = decodeBaseline(baselineBytes);
   const baselineHandle = repo.create<BaselineDoc>({ schemaVersion: 1, bytes: baselineBytes });
-  const projectHandle = repo.create<ProjectDoc>(
+  const projectHandle = createProjectDoc(
+    repo,
+    by,
     newProjectDoc({
       name: defaultProjectName(baseline.metadata),
       baselineDocUrl: baselineHandle.url,
@@ -89,9 +91,10 @@ export function createProject(repo: Repo, baselineBytes: Uint8Array): AutomergeU
 export async function createProjectFromPjnz(
   repo: Repo,
   file: File,
+  by: string,
   importerUrl?: string,
 ): Promise<AutomergeUrl> {
-  return createProject(repo, await importPjnz(file, importerUrl));
+  return createProject(repo, await importPjnz(file, importerUrl), by);
 }
 
 export function decodeBaselineDoc(doc: BaselineDoc): Baseline {

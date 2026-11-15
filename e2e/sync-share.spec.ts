@@ -36,7 +36,9 @@ test('a shared link opens the same Project (and Scenarios) for another Collabora
   try {
     // A names themselves, duplicates a Scenario, then shares.
     await a.page.goto('/');
-    await a.page.getByLabel(/Choose a display name/).fill('Thandi');
+    await expect(a.page.getByTestId('display-name')).toHaveText(/^[a-z]+_[a-z]+$/);
+    await a.page.getByRole('button', { name: /Display name: .*Change/ }).click();
+    await a.page.getByLabel('Name', { exact: true }).fill('Thandi');
     await a.page.getByRole('button', { name: 'Save display name' }).click();
     await expect(a.page.getByTestId('display-name')).toHaveText('Thandi');
     const link = await createProjectAndShare(a.page);
@@ -52,8 +54,8 @@ test('a shared link opens the same Project (and Scenarios) for another Collabora
     // ... and it is now in B's local Project list.
     await b.page.goto('/');
     await expect(b.page.getByRole('list', { name: 'Projects' }).getByRole('link')).toHaveCount(1);
-    // B was prompted for a display name of their own (separate storage).
-    await expect(b.page.getByLabel(/Choose a display name/)).toBeVisible();
+    // B got a generated display name of their own (separate storage), not A's.
+    await expect(b.page.getByTestId('display-name')).toHaveText(/^[a-z]+_[a-z]+$/);
   } finally {
     await a.context.close();
     await b.context.close();

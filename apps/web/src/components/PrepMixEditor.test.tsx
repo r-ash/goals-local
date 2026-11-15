@@ -50,7 +50,7 @@ function Harness() {
         onSetEdit={(k, v) =>
           setSc((s) => {
             const next = { ...s, edits: { ...s.edits } };
-            setEdit(next, k, v);
+            setEdit(next, k, v, 't');
             return next;
           })
         }

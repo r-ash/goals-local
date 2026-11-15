@@ -23,9 +23,6 @@ import type { Edit, Scenario } from './project';
  * implemented so far; PrEP product mix and ART coverage are added by later issues.
  */
 
-/** Placeholder editor name until display names exist (issue 11). */
-export const PLACEHOLDER_EDITOR = 'Anonymous';
-
 type YearInfo = Pick<BaselineMetadata, 'firstYear' | 'finalYear' | 'goalsBaseYear'>;
 
 export const yearCount = (m: Pick<BaselineMetadata, 'firstYear' | 'finalYear'>): number =>
@@ -320,7 +317,7 @@ export function setEdit(
   scenario: Pick<Scenario, 'edits'>,
   key: string,
   values: readonly number[],
-  editedBy: string = PLACEHOLDER_EDITOR,
+  editedBy: string,
   now: Date = new Date(),
 ): void {
   scenario.edits[key] = { values: [...values], editedBy, editedAt: now.toISOString() };
