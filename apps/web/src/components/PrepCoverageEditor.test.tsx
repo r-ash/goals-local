@@ -106,6 +106,19 @@ describe('PrepCoverageEditor', () => {
     expect(screen.getByRole('button', { name: 'Revert to Baseline' })).toBeDisabled();
   });
 
+  it('shows the drag chart with the Values table collapsed by default and a lock hint', async () => {
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: /Female · Medium-risk/ }));
+    expect(screen.getByTestId('series-drag-chart')).toBeInTheDocument();
+    expect(screen.getByTestId('values-details')).not.toHaveAttribute('open');
+    expect(screen.getByText(/ignore your locked years/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Lock 2027' }));
+    expect(screen.getByRole('button', { name: 'Unlock 2027' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('commits a typed year value and rejects invalid ones', async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole('button', { name: /Female · Medium-risk/ }));

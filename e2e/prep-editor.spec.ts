@@ -44,6 +44,7 @@ test.describe('PrEP coverage editor', () => {
     expect(averted).toBeGreaterThan(0);
 
     await inputsTab(page).click();
+    await page.getByTestId('values-details').locator('summary').click();
     // a further Edit makes the Scenario's Results Out of date
     await page.getByLabel('Coverage 2030').fill('70');
     await page.getByLabel('Coverage 2030').blur();

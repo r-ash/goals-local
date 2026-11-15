@@ -477,6 +477,14 @@ function LoadedProject({
                           <PrepCoverageEditor
                             baseline={baseline}
                             scenario={active}
+                            projectId={projectId}
+                            scenarioId={activeId}
+                            colour={
+                              SCENARIO_COLOURS[
+                                Math.max(0, project.scenarioOrder.indexOf(activeId)) %
+                                  SCENARIO_COLOURS.length
+                              ]
+                            }
                             {...editorProps(activeId)}
                           />
                         </EditorBoundary>

@@ -18,6 +18,8 @@ import {
 } from '@lf-local/domain';
 
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import { SeriesDragChart } from './SeriesDragChart';
+import { useLocks } from '../lib/locks';
 import type { EditConflict } from '../lib/conflicts';
 
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
@@ -31,6 +33,46 @@ export interface PrepCoverageEditorProps {
   /** Conflicts in this Scenario (concurrent Edits to one series). */
   conflicts?: EditConflict[];
   onResolveConflict?: (key: string, edit: Edit) => void;
+  /** Identify the Project and Scenario so manual locks (this device only) are kept per series. */
+  projectId?: string;
+  scenarioId?: string;
+  /** Colour of the Scenario's line in the chart. */
+  colour?: string;
+}
+
+/** The drag chart for one series, with this device's manual locks. */
+function PrepDragChart(props: {
+  baseline: Baseline;
+  values: number[];
+  seriesKey: string;
+  projectId: string;
+  scenarioId: string;
+  colour?: string;
+  label: string;
+  onCommit: (values: number[]) => string | null;
+  onError: (message: string | null) => void;
+}) {
+  const m = props.baseline.metadata;
+  const { locks, toggle } = useLocks(
+    props.projectId,
+    props.scenarioId,
+    props.seriesKey,
+    m.goalsBaseYear,
+  );
+  return (
+    <SeriesDragChart
+      values={props.values}
+      baseline={readSeries(props.baseline, props.seriesKey)}
+      firstYear={m.firstYear}
+      finalYear={m.finalYear}
+      goalsBaseYear={m.goalsBaseYear}
+      lockedYears={locks}
+      onToggleLock={toggle}
+      onSetEdit={(v) => props.onError(props.onCommit(v))}
+      colour={props.colour}
+      label={props.label}
+    />
+  );
 }
 
 /** Series (sex x Risk group) that have a PrEP coverage input, female MSM groups excluded. */
@@ -100,6 +142,9 @@ export function PrepCoverageEditor({
   onRevert,
   conflicts = [],
   onResolveConflict,
+  projectId = '',
+  scenarioId = '',
+  colour,
 }: PrepCoverageEditorProps) {
   const m = baseline.metadata;
   const bi = baseYearIndex(m);
@@ -129,18 +174,15 @@ export function PrepCoverageEditor({
   }
 
   return (
-    <div
-      data-testid="prep-coverage-editor"
-      className="grid gap-4 @3xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @3xl:items-start"
-    >
-      <h4 className="font-semibold @3xl:col-span-2">PrEP coverage — {scenario.name}</h4>
-      <p className="text-sm text-gray-600 @3xl:col-span-2">
+    <div data-testid="prep-coverage-editor" className="grid gap-4">
+      <h4 className="font-semibold">PrEP coverage — {scenario.name}</h4>
+      <p className="text-sm text-gray-600">
         Fraction of each sex and Risk group on any PrEP Product. Showing {showYear}.
       </p>
       <div
         role="group"
         aria-label="PrEP coverage series"
-        className="grid gap-2 sm:grid-cols-2 @3xl:col-start-1 @3xl:max-h-[34rem] @3xl:grid-cols-1 @3xl:overflow-y-auto"
+        className="grid gap-2 sm:grid-cols-2 @3xl:grid-cols-3"
       >
         {COVERAGE_SERIES.map(({ sex, group }) => {
           const key = keyOf(sex, group.id);
@@ -178,10 +220,7 @@ export function PrepCoverageEditor({
       </div>
 
       {sel && selKey && selValues && (
-        <div
-          data-testid="series-detail"
-          className="min-w-0 space-y-3 @3xl:col-start-2 @3xl:row-start-3"
-        >
+        <div data-testid="series-detail" className="min-w-0 space-y-3">
           <h5 className="font-medium">
             {SEX_LABEL[sel.sex]} · {sel.group.label}
           </h5>
@@ -255,7 +294,7 @@ export function PrepCoverageEditor({
           </form>
           <p className="text-sm text-gray-600">
             Linear from the Goals base year ({m.goalsBaseYear}) value, then held after the target
-            year.
+            year. This helper and the Values table ignore your locked years.
           </p>
           {helperError && (
             <p role="alert" className="text-sm text-red-700">
@@ -265,54 +304,68 @@ export function PrepCoverageEditor({
           {edited && (
             <p className="text-sm text-gray-600">Edited by {scenario.edits[selKey]!.editedBy}.</p>
           )}
-          <div className="max-h-72 overflow-auto rounded border">
-            <table className="w-full text-sm">
-              <caption className="sr-only">Yearly PrEP coverage</caption>
-              <thead className="sticky top-0 bg-white">
-                <tr>
-                  <th className="px-2 py-1 text-left">Year</th>
-                  <th className="px-2 py-1 text-right">Coverage</th>
-                  <th className="px-2 py-1 text-right">Baseline</th>
-                </tr>
-              </thead>
-              <tbody>
-                {selValues.map((v, y) => {
-                  const year = m.firstYear + y;
-                  if (year < m.goalsBaseYear - 5) return null;
-                  const editable = y > bi;
-                  return (
-                    <tr
-                      key={year}
-                      className={editable ? '' : 'bg-gray-100 text-gray-500'}
-                      data-testid={editable ? 'year-row' : 'history-row'}
-                    >
-                      <td className="px-2 py-1">
-                        {year}
-                        {!editable && <span className="sr-only"> (history, read-only)</span>}
-                      </td>
-                      <td className="px-2 py-1 text-right">
-                        <YearCell
-                          year={year}
-                          value={v}
-                          editable={editable}
-                          label={`Coverage ${year}`}
-                          onCommit={(nv) =>
-                            commit(
-                              selKey,
-                              selValues.map((x, i) => (i === y ? nv : x)),
-                            )
-                          }
-                        />
-                      </td>
-                      <td className="px-2 py-1 text-right text-gray-500">
-                        {pct(readSeries(baseline, selKey)[y] ?? 0)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <PrepDragChart
+            baseline={baseline}
+            values={selValues}
+            seriesKey={selKey}
+            projectId={projectId}
+            scenarioId={scenarioId}
+            colour={colour}
+            label={`PrEP coverage, ${SEX_LABEL[sel.sex]} · ${sel.group.label}`}
+            onCommit={(v) => commit(selKey, v)}
+            onError={setHelperError}
+          />
+          <details data-testid="values-details" className="rounded border">
+            <summary className="cursor-pointer px-3 py-2 text-sm font-medium">Values</summary>
+            <div className="max-h-72 overflow-auto border-t">
+              <table className="w-full text-sm">
+                <caption className="sr-only">Yearly PrEP coverage</caption>
+                <thead className="sticky top-0 bg-white">
+                  <tr>
+                    <th className="px-2 py-1 text-left">Year</th>
+                    <th className="px-2 py-1 text-right">Coverage</th>
+                    <th className="px-2 py-1 text-right">Baseline</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selValues.map((v, y) => {
+                    const year = m.firstYear + y;
+                    if (year < m.goalsBaseYear - 5) return null;
+                    const editable = y > bi;
+                    return (
+                      <tr
+                        key={year}
+                        className={editable ? '' : 'bg-gray-100 text-gray-500'}
+                        data-testid={editable ? 'year-row' : 'history-row'}
+                      >
+                        <td className="px-2 py-1">
+                          {year}
+                          {!editable && <span className="sr-only"> (history, read-only)</span>}
+                        </td>
+                        <td className="px-2 py-1 text-right">
+                          <YearCell
+                            year={year}
+                            value={v}
+                            editable={editable}
+                            label={`Coverage ${year}`}
+                            onCommit={(nv) =>
+                              commit(
+                                selKey,
+                                selValues.map((x, i) => (i === y ? nv : x)),
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="px-2 py-1 text-right text-gray-500">
+                          {pct(readSeries(baseline, selKey)[y] ?? 0)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </div>
       )}
     </div>
