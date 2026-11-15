@@ -80,3 +80,15 @@ describe('Input series catalogue', () => {
     expect(b.params.art_entry_option).toEqual({ kind: 'scalar', dtype: 'int32', value: 0 });
   });
 });
+
+describe('seriesLabel', () => {
+  it('labels PrEP and ART series for humans', async () => {
+    const { seriesLabel } = await import('./inputSeries');
+    expect(seriesLabel('prep_cov|female|hrh')).toBe(
+      'PrEP coverage · Female · High-risk heterosexual',
+    );
+    expect(seriesLabel('prep_mix|male|msm')).toBe('PrEP product mix · Male · MSM');
+    expect(seriesLabel('art_cov|female')).toBe('ART coverage · Female');
+    expect(seriesLabel('garbage')).toBe('garbage');
+  });
+});

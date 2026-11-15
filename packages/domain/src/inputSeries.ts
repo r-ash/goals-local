@@ -134,3 +134,25 @@ export function listInputSeries(): SeriesRef[] {
   for (const sex of SEXES) out.push({ intervention: 'art_cov', sex });
   return out;
 }
+
+const INTERVENTION_LABEL: Record<Intervention, string> = {
+  prep_cov: 'PrEP coverage',
+  prep_mix: 'PrEP product mix',
+  art_cov: 'ART coverage',
+};
+
+/** Human label of an Input series, e.g. "PrEP coverage · Female · High-risk heterosexual". */
+export function seriesLabel(key: string): string {
+  let ref: SeriesRef;
+  try {
+    ref = parseSeriesKey(key);
+  } catch {
+    return key;
+  }
+  const sex = ref.sex === 'female' ? 'Female' : 'Male';
+  const parts = [INTERVENTION_LABEL[ref.intervention], sex];
+  if (ref.riskGroup) {
+    parts.push(PREP_RISK_GROUPS.find((g) => g.id === ref.riskGroup)?.label ?? ref.riskGroup);
+  }
+  return parts.join(' · ');
+}
