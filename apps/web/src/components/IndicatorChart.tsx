@@ -43,7 +43,7 @@ export function IndicatorChart(props: {
           <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="year" type="number" domain={[2010, finalYear]} />
-            <YAxis tickFormatter={fmt} width={64} />
+            <YAxis tickFormatter={fmt} width={84} />
             <Tooltip formatter={fmt} />
             <Legend />
             <ReferenceLine
@@ -72,29 +72,31 @@ export function IndicatorChart(props: {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <table className="sr-only" data-testid={`${def.testId}-data`}>
-        <caption>{def.title} by year</caption>
-        <thead>
-          <tr>
-            <th scope="col">Year</th>
-            {scenarios.map((s) => (
-              <th key={s.id} scope="col">
-                {s.name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row) => (
-            <tr key={row.year} data-year={row.year}>
-              <th scope="row">{row.year}</th>
+      <div className="sr-only">
+        <table data-testid={`${def.testId}-data`}>
+          <caption>{def.title} by year</caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
               {scenarios.map((s) => (
-                <td key={s.id}>{row[s.id] ?? ''}</td>
+                <th key={s.id} scope="col">
+                  {s.name}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row) => (
+              <tr key={row.year} data-year={row.year}>
+                <th scope="row">{row.year}</th>
+                {scenarios.map((s) => (
+                  <td key={s.id}>{row[s.id] ?? ''}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

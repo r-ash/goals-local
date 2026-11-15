@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ExportPjnzButton } from './ExportPjnzButton';
+import { usePjnzExport } from './usePjnzExport';
 import { editsPayload } from '../lib/exportPjnz';
 import '@testing-library/jest-dom/vitest';
 
@@ -19,20 +19,32 @@ function setOnline(value: boolean) {
 
 afterEach(() => setOnline(true));
 
-describe('ExportPjnzButton', () => {
+function Harness({ exporter }: { exporter?: Parameters<typeof usePjnzExport>[1] }) {
+  const x = usePjnzExport(scenario, exporter);
+  return (
+    <div>
+      <button type="button" disabled={!x.online} onClick={x.openPicker}>
+        Export
+      </button>
+      {x.fileInput}
+      {x.reason && <p>{x.reason}</p>}
+      {x.feedback}
+    </div>
+  );
+}
+
+describe('usePjnzExport', () => {
   it('sends only the Scenario Edits as plain arrays', () => {
     expect(editsPayload(scenario)).toEqual({ 'art_cov|male': [0.5, 0.6] });
   });
 
-  it('is disabled offline with an explanation, and enabled again when back online', async () => {
+  it('explains why it is unavailable offline, and clears the explanation when back online', async () => {
     setOnline(false);
-    render(<ExportPjnzButton scenario={scenario} sourceFilename="x.PJNZ" />);
-    const button = screen.getByRole('button', { name: 'Download Scale up as PJNZ' });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription(/needs an internet connection/);
+    render(<Harness />);
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
     expect(screen.getByText(/needs an internet connection/)).toBeVisible();
     setOnline(true);
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled());
     expect(screen.queryByText(/needs an internet connection/)).toBeNull();
   });
 
@@ -44,7 +56,7 @@ describe('ExportPjnzButton', () => {
       filename: 'x-scenario.PJNZ',
       skipped: ['prep_cov|male|none'],
     });
-    render(<ExportPjnzButton scenario={scenario} sourceFilename="x.PJNZ" exporter={exporter} />);
+    render(<Harness exporter={exporter} />);
     const file = new File(['zip'], 'x.PJNZ');
     await userEvent.upload(screen.getByLabelText('Original PJNZ for Scale up'), file);
     await waitFor(() => expect(exporter).toHaveBeenCalledWith(file, scenario));
@@ -55,7 +67,7 @@ describe('ExportPjnzButton', () => {
     const exporter = vi
       .fn()
       .mockRejectedValue(new Error('is this the PJNZ the Project was created from?'));
-    render(<ExportPjnzButton scenario={scenario} sourceFilename="x.PJNZ" exporter={exporter} />);
+    render(<Harness exporter={exporter} />);
     await userEvent.upload(
       screen.getByLabelText('Original PJNZ for Scale up'),
       new File(['z'], 'x.PJNZ'),

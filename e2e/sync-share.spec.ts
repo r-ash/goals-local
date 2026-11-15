@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Browser, type Page } from '@playwright/test';
+import { scenarioAction } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -76,7 +77,7 @@ test('offline changes sync to a Collaborator when the connection returns', async
     await a.context.setOffline(true);
     await a.page.evaluate(() => window.dispatchEvent(new Event('offline')));
     await expect(a.page.getByTestId('sync-status')).toHaveAttribute('data-status', 'offline');
-    await a.page.getByRole('button', { name: 'Rename Baseline scenario' }).click();
+    await scenarioAction(a.page, 'Baseline scenario', 'Rename');
     await a.page.getByLabel('Scenario name').fill('Renamed offline');
     await a.page.getByRole('button', { name: 'Save name' }).click();
     await expect(a.page.getByRole('list', { name: 'Scenarios' })).toContainText('Renamed offline');

@@ -116,13 +116,20 @@ export function PrepMixEditor({
   }
 
   return (
-    <div data-testid="prep-mix-editor" className="mt-6 space-y-4">
-      <h4 className="font-semibold">PrEP product mix — {scenario.name}</h4>
-      <p className="text-sm text-gray-600">
+    <div
+      data-testid="prep-mix-editor"
+      className="grid gap-4 @3xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @3xl:items-start"
+    >
+      <h4 className="font-semibold @3xl:col-span-2">PrEP product mix — {scenario.name}</h4>
+      <p className="text-sm text-gray-600 @3xl:col-span-2">
         Share of PrEP users on each Product, per year after the Goals base year ({m.goalsBaseYear}).
         Shares of each year must sum to 100%.
       </p>
-      <div role="group" aria-label="PrEP product mix series" className="grid gap-2 sm:grid-cols-2">
+      <div
+        role="group"
+        aria-label="PrEP product mix series"
+        className="grid gap-2 sm:grid-cols-2 @3xl:col-start-1 @3xl:max-h-[34rem] @3xl:grid-cols-1 @3xl:overflow-y-auto"
+      >
         {MIX_SERIES.map(({ sex, group }) => {
           const key = keyOf(sex, group.id);
           return (
@@ -131,8 +138,8 @@ export function PrepMixEditor({
               key={key}
               data-series={key}
               aria-pressed={selected === key}
-              className={`flex items-center justify-between rounded border px-3 py-2 text-left ${
-                selected === key ? 'border-blue-700 bg-blue-50' : ''
+              className={`flex flex-wrap items-center justify-between gap-x-2 rounded border px-3 py-2 text-left ${
+                selected === key ? 'border-blue-700 bg-blue-50' : 'bg-white'
               }`}
               onClick={() => {
                 setSelected(key);
@@ -157,7 +164,10 @@ export function PrepMixEditor({
       </div>
 
       {sel && selKey && draft && (
-        <div data-testid="mix-detail" className="space-y-3">
+        <div
+          data-testid="mix-detail"
+          className="min-w-0 space-y-3 @3xl:col-start-2 @3xl:row-start-3"
+        >
           <h5 className="font-medium">
             Product mix: {SEX_LABEL[sel.sex]} · {sel.group.label}
           </h5>

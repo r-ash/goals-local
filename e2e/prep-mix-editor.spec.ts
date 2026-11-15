@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { inputsSubTab, inputsTab, resultsTab, scenarioAction, selectScenario } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -22,8 +23,8 @@ test.describe('PrEP product mix editor', () => {
     });
 
     // Scenario A: PrEP coverage scale-up to 60% by 2030, mix as in the Baseline
-    await page.getByRole('button', { name: 'Duplicate Baseline scenario' }).click();
-    await page.getByRole('button', { name: 'Edit inputs of Baseline scenario (copy)' }).click();
+    await scenarioAction(page, 'Baseline scenario', 'Duplicate');
+    await selectScenario(page, 'Baseline scenario (copy)');
     await page
       .getByRole('group', { name: 'PrEP coverage series' })
       .getByRole('button', { name: SERIES })
@@ -34,10 +35,9 @@ test.describe('PrEP product mix editor', () => {
     await expect(page.getByLabel('Coverage 2030')).toHaveValue('60');
 
     // Scenario B: a copy of A (same coverage), with the mix switched from 2027
-    await page.getByRole('button', { name: 'Duplicate Baseline scenario (copy)' }).click();
-    await page
-      .getByRole('button', { name: 'Edit inputs of Baseline scenario (copy) (copy)' })
-      .click();
+    await scenarioAction(page, 'Baseline scenario (copy)', 'Duplicate');
+    await selectScenario(page, 'Baseline scenario (copy) (copy)');
+    await inputsSubTab(page, 'PrEP product mix').click();
     const mix = page.getByTestId('prep-mix-editor');
     await mix
       .getByRole('group', { name: 'PrEP product mix series' })
@@ -57,6 +57,7 @@ test.describe('PrEP product mix editor', () => {
 
     await page.getByRole('button', { name: 'Run all out-of-date' }).click();
     await expect(page.getByText('Results up to date')).toHaveCount(3, { timeout: 90_000 });
+    await resultsTab(page).click();
     const rows = page.getByTestId('impact-table').locator('tbody tr');
     await expect(rows).toHaveCount(2);
     const num = async (i: number) =>
@@ -71,9 +72,9 @@ test.describe('PrEP product mix editor', () => {
     // the mix Edit persists across reload
     await page.waitForTimeout(500);
     await page.reload();
-    await page
-      .getByRole('button', { name: 'Edit inputs of Baseline scenario (copy) (copy)' })
-      .click();
+    await inputsTab(page).click();
+    await selectScenario(page, 'Baseline scenario (copy) (copy)');
+    await inputsSubTab(page, 'PrEP product mix').click();
     await page.getByTestId('prep-mix-editor').getByRole('button', { name: SERIES }).click();
     await expect(
       page.getByTestId('prep-mix-editor').getByLabel('Injectable 6-month (lenacapavir) 2027'),

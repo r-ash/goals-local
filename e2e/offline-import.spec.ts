@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { resultsTab } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -27,6 +28,7 @@ test('with the offline import tools downloaded, a Project can be created from a 
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
+  await page.getByText('Offline tools', { exact: true }).click();
   await page.getByRole('button', { name: /Download offline import tools/ }).click();
   await expect(page.getByTestId('offline-import-ready')).toBeVisible({ timeout: 240_000 });
 
@@ -40,5 +42,6 @@ test('with the offline import tools downloaded, a Project can be created from a 
   await expect(page.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario');
   // and the model runs on the offline-created Baseline
   await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await resultsTab(page).click();
   await expect(page.getByTestId('incidence-chart')).toBeVisible({ timeout: 60_000 });
 });

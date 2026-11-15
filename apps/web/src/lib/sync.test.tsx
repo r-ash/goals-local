@@ -37,7 +37,7 @@ describe('display name', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save display name' }));
     expect(screen.getByTestId('display-name')).toHaveTextContent('Thandi');
     expect(loadDisplayName()).toBe('Thandi');
-    await userEvent.click(screen.getByRole('button', { name: 'Change' }));
+    await userEvent.click(screen.getByRole('button', { name: /Change/ }));
     const input = screen.getByLabelText('Name');
     await userEvent.clear(input);
     await userEvent.type(input, 'Sipho');

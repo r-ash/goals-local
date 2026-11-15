@@ -5,6 +5,7 @@ import type { Repo } from '@automerge/automerge-repo';
 import { ProjectList } from './pages/ProjectList';
 import { ProjectPage } from './pages/ProjectPage';
 import { DisplayNameControl, DisplayNameProvider } from './lib/displayName';
+import { Badge, type BadgeTone } from './components/ui';
 import { SyncMonitor, type SyncStatus } from './lib/syncStatus';
 
 const STATUS_TEXT: Record<SyncStatus, string> = {
@@ -13,24 +14,25 @@ const STATUS_TEXT: Record<SyncStatus, string> = {
   synced: 'Synced',
 };
 
-const STATUS_CLASS: Record<SyncStatus, string> = {
-  offline: 'bg-gray-200 text-gray-800',
-  syncing: 'bg-amber-100 text-amber-900',
-  synced: 'bg-green-100 text-green-900',
+const STATUS_TONE: Record<SyncStatus, BadgeTone> = {
+  offline: 'neutral',
+  syncing: 'amber',
+  synced: 'green',
 };
 
 function SyncIndicator({ monitor }: { monitor: SyncMonitor }) {
   const status = useSyncExternalStore(monitor.subscribe, monitor.getSnapshot);
   return (
-    <span
+    <Badge
       role="status"
       aria-label="Sync status"
       data-testid="sync-status"
       data-status={status}
-      className={`rounded px-2 py-0.5 text-sm ${STATUS_CLASS[status]}`}
+      tone={STATUS_TONE[status]}
+      className="text-sm"
     >
       {STATUS_TEXT[status]}
-    </span>
+    </Badge>
   );
 }
 
@@ -44,16 +46,16 @@ export function App({ repo, Router = HashRouter }: { repo: Repo; Router?: typeof
     <RepoContext.Provider value={repo}>
       <DisplayNameProvider>
         <Router>
-          <header className="flex flex-wrap items-center gap-4 border-b p-4">
-            <Link to="/" className="text-2xl font-semibold">
+          <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
+            <Link to="/" className="text-xl font-semibold tracking-tight text-slate-900">
               lf-local
             </Link>
-            <SyncIndicator monitor={monitor} />
-            <span className="ml-auto">
+            <span className="ml-auto flex flex-wrap items-center gap-3">
+              <SyncIndicator monitor={monitor} />
               <DisplayNameControl />
             </span>
           </header>
-          <main className="mx-auto max-w-4xl p-6">
+          <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6">
             <Routes>
               <Route path="/" element={<ProjectList />} />
               <Route path="/project/:id" element={<ProjectPage />} />

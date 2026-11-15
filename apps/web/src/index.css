@@ -1,1 +1,30 @@
 @import 'tailwindcss';
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+/* Motion for the overlay primitives (Radix sets data-state). Respect reduced-motion. */
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ui-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+.ui-overlay[data-state='open'] {
+  animation: ui-fade-in 150ms ease-out;
+}
+.ui-sheet[data-state='open'] {
+  animation: ui-slide-in-right 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-overlay[data-state='open'],
+  .ui-sheet[data-state='open'] {
+    animation: none;
+  }
+}

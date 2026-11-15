@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { resultsTab, scenarioAction } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -20,9 +21,10 @@ test('Download CSV: Results and Impact for two Scenarios, offline', async ({ bro
     await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible({
       timeout: 60_000,
     });
+    await resultsTab(page).click();
     await expect(page.getByRole('button', { name: 'Download CSV' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Duplicate Baseline scenario' }).click();
-    await page.getByRole('button', { name: /Rename Baseline scenario \(copy\)/ }).click();
+    await scenarioAction(page, 'Baseline scenario', 'Duplicate');
+    await scenarioAction(page, 'Baseline scenario (copy)', 'Rename');
     await page.getByLabel('Scenario name').fill('Scale up, "fast"');
     await page.getByRole('button', { name: 'Save name' }).click();
     await page.getByRole('button', { name: 'Run all out-of-date' }).click();

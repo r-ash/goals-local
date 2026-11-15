@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { PLACEHOLDER_EDITOR } from '@lf-local/domain';
+import { Button } from '../components/ui';
 
 const KEY = 'lf-local:displayName';
 
@@ -52,6 +53,15 @@ export function useDisplayName(): DisplayNameValue {
   return useContext(Ctx);
 }
 
+/** Up to two initials: "wandering_wombat" -> "WW", "Thandi" -> "T". */
+export function initials(name: string): string {
+  const parts = name.split(/[\s_-]+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join('');
+}
+
 /** Header control: prompts for a display name until one is chosen, then lets the user change it. */
 export function DisplayNameControl() {
   const { name, setName } = useDisplayName();
@@ -61,19 +71,26 @@ export function DisplayNameControl() {
 
   if (!prompting) {
     return (
-      <span className="text-sm">
-        Display name: <strong data-testid="display-name">{name}</strong>{' '}
-        <button
-          type="button"
-          className="rounded border px-2 py-0.5"
-          onClick={() => {
-            setDraft(name ?? '');
-            setEditing(true);
-          }}
+      <button
+        type="button"
+        className="flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+        aria-label={`Display name: ${name}. Change`}
+        title="Change your display name"
+        onClick={() => {
+          setDraft(name ?? '');
+          setEditing(true);
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-100 text-xs font-semibold text-blue-800"
         >
-          Change
-        </button>
-      </span>
+          {initials(name ?? '')}
+        </span>
+        <strong className="font-medium" data-testid="display-name">
+          {name}
+        </strong>
+      </button>
     );
   }
   return (
@@ -93,21 +110,17 @@ export function DisplayNameControl() {
       </label>
       <input
         id="display-name-input"
-        className="rounded border px-2 py-1"
+        className="rounded border border-slate-300 px-2 py-1"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
       />
-      <button type="submit" className="rounded bg-blue-700 px-3 py-1 text-white">
+      <Button type="submit" variant="primary" size="sm">
         Save display name
-      </button>
+      </Button>
       {editing && (
-        <button
-          type="button"
-          className="rounded border px-2 py-1"
-          onClick={() => setEditing(false)}
-        >
+        <Button size="sm" onClick={() => setEditing(false)}>
           Cancel
-        </button>
+        </Button>
       )}
     </form>
   );

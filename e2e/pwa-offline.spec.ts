@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { resultsTab } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -30,11 +31,12 @@ test('after one online visit, a cold offline reload loads the shell and the Proj
   await page.reload();
   await expect(page.getByTestId('sync-status')).toHaveAttribute('data-status', 'offline');
   // The reload lands on the Project page (the route is in the URL hash): the Project loads from IndexedDB.
-  await page.getByRole('link', { name: '← Projects' }).click();
+  await page.getByRole('link', { name: 'lf-local' }).click();
   const list = page.getByRole('list', { name: 'Projects' });
   await expect(list.getByRole('link')).toHaveCount(1);
   await list.getByRole('link').first().click();
   await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await resultsTab(page).click();
   await expect(page.getByTestId('incidence-chart')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId('incidence-chart').locator('.recharts-line-dot')).toHaveCount(41);
 });

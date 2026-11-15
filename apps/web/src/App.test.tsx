@@ -96,6 +96,7 @@ describe('App', () => {
     const open = projects.querySelector('a')!;
     await userEvent.click(open);
     await userEvent.click(await screen.findByRole('button', { name: 'Run' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Results' }));
     await waitFor(() => expect(screen.getByTestId('incidence-chart')).toBeInTheDocument());
     expect(run).toHaveBeenCalledTimes(1);
   });
@@ -139,6 +140,7 @@ describe('App', () => {
     it('shows five Indicator charts after Run', async () => {
       await setup();
       await userEvent.click(await screen.findByRole('button', { name: 'Run' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Results' }));
       for (const id of [
         'new-infections-chart',
         'incidence-chart',
@@ -164,6 +166,7 @@ describe('App', () => {
       const { repo, url, ui, view, run } = await setup();
       await userEvent.click(screen.getByRole('button', { name: 'Run' }));
       await screen.findByText('Results up to date');
+      await userEvent.click(screen.getByRole('tab', { name: 'Results' }));
       view.unmount();
       render(ui());
       await userEvent.click(
@@ -189,34 +192,86 @@ describe('App', () => {
       }
     });
 
+    async function chooseMenuItem(scenarioName: string, item: string | RegExp) {
+      await userEvent.click(screen.getByRole('button', { name: `Actions for ${scenarioName}` }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: item }));
+    }
+
     it('duplicates, renames and deletes Scenarios; deleting the Reference reassigns it', async () => {
       const { repo, url } = await setup();
       const list = await screen.findByRole('list', { name: 'Scenarios' });
       expect(within(list).getAllByRole('listitem')).toHaveLength(1);
-      expect(screen.getByRole('button', { name: /Delete Baseline scenario/ })).toBeDisabled();
-
-      await userEvent.click(screen.getByRole('button', { name: /Duplicate Baseline scenario/ }));
-      await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
-      await userEvent.click(
-        screen.getByRole('button', { name: /Rename Baseline scenario \(copy\)/ }),
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Baseline scenario' }));
+      expect(await screen.findByRole('menuitem', { name: /Delete/ })).toHaveAttribute(
+        'aria-disabled',
+        'true',
       );
+      await userEvent.keyboard('{Escape}');
+
+      await chooseMenuItem('Baseline scenario', 'Duplicate');
+      await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2));
+      await chooseMenuItem('Baseline scenario (copy)', 'Rename');
       const box = screen.getByLabelText('Scenario name');
       await userEvent.clear(box);
       await userEvent.type(box, 'Scale up{Enter}');
       await waitFor(() => expect(list).toHaveTextContent('Scale up'));
 
       // delete the Reference Scenario (first) after in-page confirmation
-      await userEvent.click(screen.getByRole('button', { name: 'Delete Baseline scenario' }));
-      await userEvent.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      await chooseMenuItem('Baseline scenario', /Delete/);
+      await userEvent.click(await screen.findByRole('button', { name: 'Confirm delete' }));
       await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(1));
       const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
       expect(doc.referenceScenarioId).toBe(doc.scenarioOrder[0]);
       expect(doc.scenarios[doc.referenceScenarioId]!.name).toBe('Scale up');
     });
 
+    it('sets the Reference Scenario from the menu', async () => {
+      const { repo, url } = await setup();
+      await chooseMenuItem('Baseline scenario', 'Duplicate');
+      await screen.findByRole('radio', { name: 'Baseline scenario (copy)' });
+      await chooseMenuItem('Baseline scenario (copy)', 'Set as Reference Scenario');
+      await waitFor(async () => {
+        const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
+        expect(doc.referenceScenarioId).toBe(doc.scenarioOrder[1]);
+      });
+    });
+
+    it('selecting a Scenario shows it in the Inputs tab', async () => {
+      await setup();
+      await chooseMenuItem('Baseline scenario', 'Duplicate');
+      await userEvent.click(await screen.findByRole('radio', { name: 'Baseline scenario (copy)' }));
+      expect(
+        await screen.findByText(/Editing Scenario “Baseline scenario \(copy\)”/),
+      ).toBeVisible();
+    });
+
+    it('lets the last tab be remembered per device', async () => {
+      const { ui, view } = await setup();
+      await userEvent.click(screen.getByRole('tab', { name: 'Results' }));
+      view.unmount();
+      render(ui());
+      await userEvent.click(
+        (await screen.findByRole('list', { name: 'Projects' })).querySelector('a')!,
+      );
+      expect(await screen.findByRole('tab', { name: 'Results' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
+
+    it('gives every icon-only button an accessible name', async () => {
+      await setup();
+      const unnamed = screen
+        .getAllByRole('button')
+        .filter((b) => !b.textContent?.trim() && !b.getAttribute('aria-label'));
+      expect(unnamed).toEqual([]);
+      expect(screen.getByRole('button', { name: 'History (coming soon)' })).toBeDisabled();
+    });
+
     it('shows an Impact row only once both Scenarios have current Results', async () => {
       await setup();
-      await userEvent.click(await screen.findByRole('button', { name: /Duplicate/ }));
+      await chooseMenuItem('Baseline scenario', 'Duplicate');
+      await userEvent.click(await screen.findByRole('tab', { name: 'Results' }));
       const table = await screen.findByTestId('impact-table');
       expect(table).toHaveTextContent('Reference Scenario has no Results');
       await userEvent.click(screen.getByRole('button', { name: 'Run all out-of-date' }));

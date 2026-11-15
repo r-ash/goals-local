@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { inputsSubTab, openScenarioMenu, scenarioAction, selectScenario } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -19,8 +20,9 @@ test.describe('Download a Scenario as PJNZ', () => {
     await expect(page.getByRole('button', { name: 'Run', exact: true })).toBeVisible({
       timeout: 60_000,
     });
-    await page.getByRole('button', { name: 'Duplicate Baseline scenario' }).click();
-    await page.getByRole('button', { name: 'Edit inputs of Baseline scenario (copy)' }).click();
+    await scenarioAction(page, 'Baseline scenario', 'Duplicate');
+    await selectScenario(page, 'Baseline scenario (copy)');
+    await inputsSubTab(page, 'ART coverage').click();
     const art = page.getByTestId('art-coverage-editor');
     await art.getByRole('button', { name: /Female/ }).click();
     await art.getByLabel('Reach (%)').fill('60');
@@ -28,12 +30,14 @@ test.describe('Download a Scenario as PJNZ', () => {
     await art.getByRole('button', { name: 'Apply scale-up' }).click();
     await expect(art.getByLabel('ART coverage 2030')).toHaveValue('60');
 
-    const button = page.getByRole('button', { name: 'Download Baseline scenario (copy) as PJNZ' });
+    await openScenarioMenu(page, 'Baseline scenario (copy)');
+    const item = page.getByRole('menuitem', { name: /Download as PJNZ/ });
     await context.setOffline(true);
-    await expect(button).toBeDisabled();
+    await expect(item).toBeDisabled();
     await expect(page.getByText(/needs an internet connection/).first()).toBeVisible();
     await context.setOffline(false);
-    await expect(button).toBeEnabled();
+    await expect(item).toBeEnabled();
+    await page.keyboard.press('Escape');
 
     const downloadPromise = page.waitForEvent('download');
     await page.getByLabel('Original PJNZ for Baseline scenario (copy)').setInputFiles(SA_PJNZ);

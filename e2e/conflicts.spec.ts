@@ -64,7 +64,7 @@ async function setUp(browser: Browser) {
     timeout: 20_000,
   });
   for (const c of [a, b]) {
-    await c.page.getByRole('button', { name: 'Edit inputs of Baseline scenario' }).click();
+    await expect(c.page.getByTestId('prep-coverage-editor')).toBeVisible();
   }
   await setNetwork(a, false);
   await setNetwork(b, false);

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { inputsSubTab, resultsTab, scenarioAction, selectScenario } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -18,8 +19,9 @@ test.describe('ART coverage editor', () => {
       timeout: 60_000,
     });
 
-    await page.getByRole('button', { name: 'Duplicate Baseline scenario' }).click();
-    await page.getByRole('button', { name: 'Edit inputs of Baseline scenario (copy)' }).click();
+    await scenarioAction(page, 'Baseline scenario', 'Duplicate');
+    await selectScenario(page, 'Baseline scenario (copy)');
+    await inputsSubTab(page, 'ART coverage').click();
     const art = page.getByTestId('art-coverage-editor');
     await art.getByRole('button', { name: /Female/ }).click();
     const baselineValue = Number(await art.getByLabel('ART coverage 2030').inputValue());
@@ -33,6 +35,7 @@ test.describe('ART coverage editor', () => {
     await page.getByRole('button', { name: 'Run all out-of-date' }).click();
     await expect(page.getByText('Results up to date')).toHaveCount(2, { timeout: 60_000 });
 
+    await resultsTab(page).click();
     // The (screen-reader) data table behind each chart: column 1 = first Scenario, 2 = edited copy
     const value = async (chart: string, year: number, col: number) =>
       Number(

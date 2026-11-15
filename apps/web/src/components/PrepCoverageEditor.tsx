@@ -129,12 +129,19 @@ export function PrepCoverageEditor({
   }
 
   return (
-    <div data-testid="prep-coverage-editor" className="mt-3 space-y-4">
-      <h4 className="font-semibold">PrEP coverage — {scenario.name}</h4>
-      <p className="text-sm text-gray-600">
+    <div
+      data-testid="prep-coverage-editor"
+      className="grid gap-4 @3xl:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)] @3xl:items-start"
+    >
+      <h4 className="font-semibold @3xl:col-span-2">PrEP coverage — {scenario.name}</h4>
+      <p className="text-sm text-gray-600 @3xl:col-span-2">
         Fraction of each sex and Risk group on any PrEP Product. Showing {showYear}.
       </p>
-      <div role="group" aria-label="PrEP coverage series" className="grid gap-2 sm:grid-cols-2">
+      <div
+        role="group"
+        aria-label="PrEP coverage series"
+        className="grid gap-2 sm:grid-cols-2 @3xl:col-start-1 @3xl:max-h-[34rem] @3xl:grid-cols-1 @3xl:overflow-y-auto"
+      >
         {COVERAGE_SERIES.map(({ sex, group }) => {
           const key = keyOf(sex, group.id);
           const isEdited = key in scenario.edits;
@@ -145,8 +152,8 @@ export function PrepCoverageEditor({
               key={key}
               data-series={key}
               aria-pressed={selected === key}
-              className={`flex items-center justify-between rounded border px-3 py-2 text-left ${
-                selected === key ? 'border-blue-700 bg-blue-50' : ''
+              className={`flex flex-wrap items-center justify-between gap-x-2 rounded border px-3 py-2 text-left ${
+                selected === key ? 'border-blue-700 bg-blue-50' : 'bg-white'
               }`}
               onClick={() => {
                 setSelected(key);
@@ -171,7 +178,10 @@ export function PrepCoverageEditor({
       </div>
 
       {sel && selKey && selValues && (
-        <div data-testid="series-detail" className="space-y-3">
+        <div
+          data-testid="series-detail"
+          className="min-w-0 space-y-3 @3xl:col-start-2 @3xl:row-start-3"
+        >
           <h5 className="font-medium">
             {SEX_LABEL[sel.sex]} · {sel.group.label}
           </h5>

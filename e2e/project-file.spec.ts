@@ -47,7 +47,6 @@ test('Project file: A exports, offline B imports and edits, A imports B’s file
     await expect(pa.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario', {
       timeout: 60_000,
     });
-    await pa.getByRole('button', { name: 'Edit inputs of Baseline scenario' }).click();
     await scaleUp(pa, SERIES_1, '30');
     const fileA = await download(pa, dir, 'a.lfproj');
 
@@ -59,7 +58,6 @@ test('Project file: A exports, offline B imports and edits, A imports B’s file
     await expect(pb.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario', {
       timeout: 30_000,
     });
-    await pb.getByRole('button', { name: 'Edit inputs of Baseline scenario' }).click();
     const editorB = pb.getByTestId('prep-coverage-editor');
     await expect(editorB.getByRole('button', { name: SERIES_1 })).toContainText('edited');
     await scaleUp(pb, SERIES_2, '70');
@@ -72,7 +70,6 @@ test('Project file: A exports, offline B imports and edits, A imports B’s file
     await expect(pa.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario', {
       timeout: 30_000,
     });
-    await pa.getByRole('button', { name: 'Edit inputs of Baseline scenario' }).click();
     const editorA = pa.getByTestId('prep-coverage-editor');
     await expect(editorA.getByRole('button', { name: SERIES_1 })).toContainText('edited');
     await expect(editorA.getByRole('button', { name: SERIES_2 })).toContainText('edited');

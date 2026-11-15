@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { resultsTab } from './helpers';
 
 const root = resolve(import.meta.dirname, '..');
 const SA_PJNZ = resolve(root, 'fixtures/pjnz/SouthAfrica.PJNZ');
@@ -27,6 +28,7 @@ test.describe('Results: Indicators, Run, Out of date, local cache', () => {
     await expect(page.getByText('No Results yet')).toBeVisible();
 
     await run.click();
+    await resultsTab(page).click();
     for (const id of CHARTS) await expect(page.getByTestId(id)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Results up to date')).toBeVisible();
     await expect(page.getByText(/Goals base year \d{4}/).first()).toBeVisible();
