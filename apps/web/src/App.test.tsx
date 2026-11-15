@@ -294,7 +294,7 @@ describe('App', () => {
         .getAllByRole('button')
         .filter((b) => !b.textContent?.trim() && !b.getAttribute('aria-label'));
       expect(unnamed).toEqual([]);
-      expect(screen.getByRole('button', { name: 'History (coming soon)' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'History' })).toBeEnabled();
     });
 
     it('shows an Impact row only once both Scenarios have current Results', async () => {

@@ -46,6 +46,7 @@ import { PrepMixEditor } from '../components/PrepMixEditor';
 import { projectConflicts, resolveConflict, scenarioConflicts } from '../lib/conflicts';
 import { ImpactTable } from '../components/ImpactTable';
 import { EditorBoundary } from '../components/EditorBoundary';
+import { HistoryBlade } from '../components/HistoryBlade';
 import { ScenarioSidebarItem } from '../components/ScenarioSidebarItem';
 import {
   Button,
@@ -105,6 +106,7 @@ function LoadedProject({
   const [hidden, setHidden] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [tabs, setTabs] = useState(loadTabs);
   const updateTabs = (patch: Partial<TabMemory>) =>
     setTabs((t) => {
@@ -325,9 +327,20 @@ function LoadedProject({
             icon={<FileDown size={18} />}
             onClick={() => void onDownloadFile()}
           />
-          <IconButton label="History (coming soon)" icon={<History size={18} />} disabled />
+          <IconButton
+            label="History"
+            icon={<History size={18} />}
+            aria-expanded={historyOpen}
+            onClick={() => setHistoryOpen(true)}
+          />
         </div>
       </div>
+      <HistoryBlade
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        project={project}
+        baseline={baseline}
+      />
       {fileError && (
         <p role="alert" className="text-sm text-red-800">
           {fileError}

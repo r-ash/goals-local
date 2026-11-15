@@ -92,7 +92,7 @@ test.describe('Project layout: sidebar, tabs, header', () => {
         (els) => els.filter((e) => !e.textContent?.trim() && !e.getAttribute('aria-label')).length,
       );
     expect(unnamed).toBe(0);
-    await expect(page.getByRole('button', { name: 'History (coming soon)' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'History', exact: true })).toBeEnabled();
 
     for (const vp of VIEWPORTS) await shot('project-inputs', vp);
     await page.setViewportSize({ width: 1440, height: 900 });

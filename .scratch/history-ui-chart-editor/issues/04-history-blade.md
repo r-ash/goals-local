@@ -1,6 +1,6 @@
 # 04 — History blade UI
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 03
 
 ## What to build
@@ -28,3 +28,11 @@ See PRD section A.
 - [ ] Full `pnpm test`, `pnpm lint` and `pnpm e2e` pass.
 
 ## Comments
+
+### Agent notes (issue 04)
+
+- Built `components/HistoryBlade.tsx` (Sheet titled "History", opened by the header History icon button, which is now enabled) and `lib/historyFormat.ts` (relative time, exact time, day headings). The list component mounts only while the blade is open, so `deriveHistory` runs lazily; it re-derives on every `project` prop change (local or synced), memoised by heads inside `deriveHistory`. A 30 s tick refreshes relative times.
+- Rows: initials avatar, author, description in domain language, summary line (e.g. "2030: 0% → 50%"; the Baseline is supplied through `readSeries` so a first Edit shows its real "before"), relative time with exact local time in the `title`, and an expandable table of only the changed years (before → after, capped at 40 rows; product-mix rows name the Product). Day headings (Today / Yesterday / date), filter select ("All Scenarios" or one; deleted ones read "Name (deleted)", entries with no Scenario only show under All), empty state, footnote "Times come from each Collaborator's device."
+- Tests: `HistoryBlade.test.tsx` (6: order/author/description/time, hover time, filter incl. deleted, expand, empty state, live update on doc change); `e2e/history-blade.spec.ts` (two Collaborators in separate contexts: A renames and sets a PrEP Edit, B sees both attributed to A, B renames and A's open blade updates live). Updated the old "History (coming soon) is disabled" assertions in `App.test.tsx` and `e2e/ui-layout.spec.ts` to "History is enabled".
+- Screenshots (`screenshots/04-history-blade-1440x900.png`, `-1024x768.png`) on SouthAfrica with an Edit and a rename, reviewed: blade readable, no truncation or overlap, expanded table scrolls inside its own box (max-h) and does not stretch the blade. Noted: times all read "just now" in the fixture, as expected.
+- `pnpm test`, `pnpm lint`, `pnpm e2e` (25 tests) all pass. No servers left running.
