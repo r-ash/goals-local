@@ -18,6 +18,7 @@ import {
   setReferenceScenario,
   inputHash,
   resultsStatus,
+  seriesLabel,
   type BaselineDoc,
   type Indicators,
   type ProjectDoc,
@@ -108,6 +109,8 @@ function LoadedProject({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  /** An Input series to open in its editor (from the Conflicts menu), until the editor has. */
+  const [focus, setFocus] = useState<{ scenarioId: string; key: string } | null>(null);
   const [tabs, setTabs] = useState(loadTabs);
   const updateTabs = (patch: Partial<TabMemory>) =>
     setTabs((t) => {
@@ -259,6 +262,8 @@ function LoadedProject({
   });
 
   const editorProps = (scenarioId: string) => ({
+    focusSeriesKey: focus?.scenarioId === scenarioId ? focus.key : null,
+    onFocusHandled: () => setFocus(null),
     conflicts: scenarioConflicts(project, scenarioId),
     onResolveConflict: (key: string, edit: Edit) =>
       change((d) => {
@@ -311,9 +316,11 @@ function LoadedProject({
                     onSelect={() => {
                       setSelectedId(c.scenarioId);
                       updateTabs({ main: 'inputs', input: inputTabForSeries(c.seriesKey) });
+                      setFocus({ scenarioId: c.scenarioId, key: c.seriesKey });
                     }}
                   >
-                    {project.scenarios[c.scenarioId]?.name ?? c.scenarioId} — {c.seriesKey}
+                    {project.scenarios[c.scenarioId]?.name ?? c.scenarioId} —{' '}
+                    {seriesLabel(c.seriesKey)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>

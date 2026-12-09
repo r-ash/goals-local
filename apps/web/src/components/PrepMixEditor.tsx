@@ -34,7 +34,7 @@ import {
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
 const pctNum = (v: number): number => Math.round(v * 1000) / 10;
 
-export interface PrepMixEditorProps {
+export interface PrepMixEditorProps extends FocusSeriesProps {
   baseline: Baseline;
   scenario: Pick<Scenario, 'name' | 'edits'>;
   onSetEdit: (key: string, values: number[]) => void;
@@ -46,6 +46,7 @@ export interface PrepMixEditorProps {
 
 /** Series (sex x Risk group) with a product mix input; female MSM groups are hidden. */
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import { useFocusSeries, type FocusSeriesProps } from '../lib/focusSeries';
 import type { EditConflict } from '../lib/conflicts';
 
 const MIX_SERIES = SEXES.flatMap((sex) =>
@@ -181,6 +182,7 @@ export function PrepMixEditor({
   onRevert,
   conflicts = [],
   onResolveConflict,
+  ...focus
 }: PrepMixEditorProps) {
   const m = baseline.metadata;
   const n = yearCount(m);
@@ -202,6 +204,12 @@ export function PrepMixEditor({
     PREP_PRODUCTS.map((_, p) => (p === 0 ? '100' : '0')),
   );
   const [helperError, setHelperError] = useState<string | null>(null);
+  useFocusSeries(focus, (key) => {
+    if (!MIX_SERIES.some((s) => keyOf(s.sex, s.group.id) === key)) return false;
+    setSelected(key);
+    setHelperError(null);
+    return true;
+  });
 
   const effective = useMemo(() => applyScenario(baseline, scenario), [baseline, scenario]);
   const noMixYears = sel ? prepCoverageWithoutMix(effective, m, sel.sex, sel.group.id) : [];

@@ -18,13 +18,14 @@ import {
 } from '@lf-local/domain';
 
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
+import { useFocusSeries, type FocusSeriesProps } from '../lib/focusSeries';
 import { LockedDragChart } from './LockedDragChart';
 import type { EditConflict } from '../lib/conflicts';
 
 const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 
-export interface PrepCoverageEditorProps {
+export interface PrepCoverageEditorProps extends FocusSeriesProps {
   baseline: Baseline;
   scenario: Pick<Scenario, 'name' | 'edits'>;
   onSetEdit: (key: string, values: number[]) => void;
@@ -109,6 +110,7 @@ export function PrepCoverageEditor({
   projectId = '',
   scenarioId = '',
   colour,
+  ...focus
 }: PrepCoverageEditorProps) {
   const m = baseline.metadata;
   const bi = baseYearIndex(m);
@@ -122,6 +124,12 @@ export function PrepCoverageEditor({
     seriesKey({ intervention: 'prep_cov', sex, riskGroup: groupId });
   const valuesFor = (key: string): number[] =>
     scenario.edits[key]?.values ?? readSeries(baseline, key);
+  useFocusSeries(focus, (key) => {
+    if (!COVERAGE_SERIES.some((s) => keyOf(s.sex, s.group.id) === key)) return false;
+    setSelected(key);
+    setHelperError(null);
+    return true;
+  });
 
   const showYear = Math.min(2030, m.finalYear);
   const sel = COVERAGE_SERIES.find((s) => keyOf(s.sex, s.group.id) === selected);

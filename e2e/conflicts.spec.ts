@@ -146,3 +146,48 @@ test('Edits to different series offline merge silently: no Conflict', async ({ b
     await b.context.close();
   }
 });
+
+test('choosing a Conflict in the Conflicts menu opens its tab and its series', async ({
+  browser,
+}) => {
+  const { a, b } = await setUp(browser);
+  const MALE = /^Male · Adults 15\+/;
+  try {
+    for (const [c, target] of [
+      [a, '85'],
+      [b, '95'],
+    ] as const) {
+      await c.page.getByRole('tab', { name: 'ART coverage' }).click();
+      await c.page.getByTestId('art-coverage-editor').getByRole('button', { name: MALE }).click();
+      await c.page.getByLabel('Reach (%)').fill(target);
+      await c.page.getByLabel('by year').fill('2030');
+      await c.page.getByRole('button', { name: 'Apply scale-up' }).click();
+      await expect(c.page.getByTestId('art-detail')).toBeVisible();
+    }
+    await setNetwork(a, true);
+    await setNetwork(b, true);
+    await expect(a.page.getByTestId('conflicts-badge')).toHaveText('Conflicts (1)', {
+      timeout: 30_000,
+    });
+
+    // Leave the ART tab (its editor unmounts, so nothing is selected any more), then use the menu.
+    await a.page.getByRole('tab', { name: 'PrEP coverage' }).click();
+    await expect(a.page.getByTestId('art-coverage-editor')).toHaveCount(0);
+    await a.page.getByTestId('conflicts-badge').click();
+    await a.page.getByRole('menuitem', { name: /ART coverage · Male/ }).click();
+
+    await expect(a.page.getByRole('tab', { name: 'ART coverage' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const editor = a.page.getByTestId('art-coverage-editor');
+    await expect(editor.getByRole('button', { name: MALE })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(a.page.getByTestId('art-detail').getByTestId('conflict-panel')).toBeVisible();
+  } finally {
+    await a.context.close();
+    await b.context.close();
+  }
+});

@@ -20,11 +20,12 @@ const SEX_LABEL: Record<Sex, string> = { male: 'Male', female: 'Female' };
 import { ConflictBadge, ConflictPanel } from './ConflictPanel';
 import { LockedDragChart } from './LockedDragChart';
 import type { EditConflict } from '../lib/conflicts';
+import { useFocusSeries, type FocusSeriesProps } from '../lib/focusSeries';
 
 const pct = (v: number): string => `${Math.round(v * 1000) / 10}%`;
 const keyOf = (sex: Sex) => seriesKey({ intervention: 'art_cov', sex });
 
-export interface ArtCoverageEditorProps {
+export interface ArtCoverageEditorProps extends FocusSeriesProps {
   baseline: Baseline;
   scenario: Pick<Scenario, 'name' | 'edits'>;
   onSetEdit: (key: string, values: number[]) => void;
@@ -98,6 +99,7 @@ export function ArtCoverageEditor({
   projectId = '',
   scenarioId = '',
   colour,
+  ...focus
 }: ArtCoverageEditorProps) {
   const m = baseline.metadata;
   const bi = baseYearIndex(m);
@@ -106,6 +108,13 @@ export function ArtCoverageEditor({
   const [target, setTarget] = useState('80');
   const [targetYear, setTargetYear] = useState(String(Math.min(m.goalsBaseYear + 5, m.finalYear)));
   const [helperError, setHelperError] = useState<string | null>(null);
+  useFocusSeries(focus, (key) => {
+    const sex = SEXES.find((s) => keyOf(s) === key);
+    if (!sex) return false;
+    setSelected(sex);
+    setHelperError(null);
+    return true;
+  });
 
   if (!available) {
     return (
