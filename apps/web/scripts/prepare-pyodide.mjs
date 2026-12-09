@@ -3,7 +3,7 @@
 // They are large and gitignored: assembled by packages/pyodide-import/scripts/fetch-assets.mjs.
 // Never fatal: without them the "Create Project offline" feature is simply not offered.
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,7 +14,12 @@ try {
   if (!existsSync(join(src, 'manifest.json'))) {
     execFileSync('node', [resolve(src, '../scripts/fetch-assets.mjs'), src], { stdio: 'inherit' });
   }
-  if (!existsSync(join(dest, 'manifest.json'))) {
+  const manifest = (dir) =>
+    existsSync(join(dir, 'manifest.json'))
+      ? readFileSync(join(dir, 'manifest.json'), 'utf8')
+      : null;
+  // Recopy whenever the asset set changed (e.g. packages dropped), not only when missing.
+  if (manifest(dest) !== manifest(src)) {
     rmSync(dest, { recursive: true, force: true });
     mkdirSync(dest, { recursive: true });
     cpSync(src, dest, { recursive: true });

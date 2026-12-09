@@ -13,7 +13,7 @@ export interface AssetManifest {
   builtinPackages: string[];
   wheels: string[];
   pySources: string[];
-  files: { path: string; size: number }[];
+  files: { path: string; size: number; sha256: string }[];
   totalBytes: number;
 }
 
@@ -37,6 +37,7 @@ export class PjnzImportError extends Error {}
 
 const RUN_IMPORT = `
 import sys
+import azure_stubs  # before any Avenir module: they import azure blob storage at load
 from importer.baseline import encode_baseline
 from importer.pjnz import ImportFailure, import_pjnz_bytes
 
@@ -57,7 +58,7 @@ export async function createPyodideImporter(
 
   say('Starting Python');
   const py = await opts.loadPyodide({ indexURL: opts.indexURL });
-  say('Loading numerical libraries');
+  say('Loading Python libraries');
   await py.loadPackage(manifest.builtinPackages);
 
   say('Installing the PJNZ importer');
@@ -66,7 +67,7 @@ export async function createPyodideImporter(
   for (const wheel of manifest.wheels) {
     const local = `/tmp/wheels/${wheel.split('/').pop()}`;
     py.FS.writeFile(local, await opts.readAsset(wheel));
-    // deps=false: every dependency is either a Pyodide builtin or listed in wheels.json.
+    // deps=false: we ship only what a PJNZ import imports (see scripts/fetch-assets.mjs).
     await mp.install.callKwargs(`emfs:${local}`, { deps: false });
   }
   for (const src of manifest.pySources) {

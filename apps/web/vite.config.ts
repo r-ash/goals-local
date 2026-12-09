@@ -26,9 +26,21 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,wasm,svg,webmanifest}'],
-        // The Pyodide assets (~40 MB) are lazy: cached on demand by the route below, not precached.
+        // The Pyodide assets (~20 MB) are not precached: the app caches them in the background
+        // (lib/offlineImport.ts) through the routes below.
         globIgnores: ['pyodide/**'],
         runtimeCaching: [
+          {
+            // Always the deployed manifest when online, so a changed tool set is noticed.
+            urlPattern: ({ url }) => url.pathname.endsWith('/pyodide/manifest.json'),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'lf-pyodide',
+              networkTimeoutSeconds: 3,
+              cacheableResponse: { statuses: [200] },
+              matchOptions: { ignoreVary: true },
+            },
+          },
           {
             urlPattern: ({ url }) => url.pathname.includes('/pyodide/'),
             handler: 'CacheFirst',

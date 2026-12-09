@@ -9,65 +9,85 @@ export function pyodideBase(): string {
 export const PYODIDE_CACHE = 'lf-pyodide';
 
 interface Manifest {
-  files: { path: string; size: number }[];
+  files: { path: string; size: number; sha256?: string }[];
   totalBytes: number;
 }
 
-async function loadManifest(): Promise<Manifest | undefined> {
+/**
+ * Synthetic cache entry (never served) holding the manifest the cached files were downloaded for.
+ * The files under /pyodide/ are cached CacheFirst and some have unversioned names (pyodide.asm.wasm,
+ * py/importer/*.py), so this is how a newer deployment is noticed and the cache refreshed.
+ */
+const INSTALLED = '__installed-manifest__';
+
+async function loadManifest(): Promise<{ text: string; manifest: Manifest } | undefined> {
   try {
+    // NetworkFirst in the service worker: the deployed manifest when online, the cached one offline.
     const res = await fetch(`${pyodideBase()}manifest.json`);
     if (!res.ok) return undefined;
-    return (await res.json()) as Manifest;
+    const text = await res.text();
+    return { text, manifest: JSON.parse(text) as Manifest };
   } catch {
     return undefined;
   }
 }
 
-/** Download size of the offline import tools in bytes (undefined if not deployed / unreachable). */
-export async function offlineImportSize(): Promise<number | undefined> {
-  return (await loadManifest())?.totalBytes;
+async function allCached(cache: Cache, m: Manifest): Promise<boolean> {
+  for (const f of m.files) if (!(await cache.match(pyodideBase() + f.path))) return false;
+  return true;
 }
 
-/** True once every offline-import asset is in the service worker's cache. */
+/** True once the offline import tools for this deployment are all in the service worker cache. */
 export async function offlineImportReady(): Promise<boolean> {
   try {
     const cache = await caches.open(PYODIDE_CACHE);
-    const manifest = await cache.match(`${pyodideBase()}manifest.json`);
-    if (!manifest) return false;
-    const m = (await manifest.json()) as Manifest;
-    for (const f of m.files) if (!(await cache.match(pyodideBase() + f.path))) return false;
-    return true;
+    const installed = await cache.match(pyodideBase() + INSTALLED);
+    const current = await loadManifest();
+    if (!installed || !current || (await installed.text()) !== current.text) return false;
+    return await allCached(cache, current.manifest);
   } catch {
     return false;
   }
 }
 
 /**
- * Downloads every offline-import asset while online. The service worker caches `/pyodide/*`
- * (CacheFirst), so after this the importer works with no connection.
+ * Makes sure the offline import tools (~20 MB) are cached, so a Project can be created from a PJNZ
+ * with no connection. Called in the background on every start of a production build: a no-op once
+ * they are cached for this deployment; after a deployment that changed them, the old files are
+ * dropped and the new set downloaded. Skipped on the dev server (no service worker) and when the
+ * browser asks to save data.
  */
-export async function downloadOfflineImport(
-  onProgress?: (doneBytes: number, totalBytes: number) => void,
-): Promise<void> {
-  const base = pyodideBase();
-  const manifest = await loadManifest();
-  if (!manifest) throw new UserFacingError('The offline import tools are not available here.');
-  let done = 0;
-  for (const f of [{ path: 'manifest.json', size: 0 }, ...manifest.files]) {
-    const res = await fetch(base + f.path);
-    if (!res.ok) throw new UserFacingError(`Could not download ${f.path} (HTTP ${res.status}).`);
-    await res.arrayBuffer();
-    done += f.size;
-    onProgress?.(done, manifest.totalBytes);
+export async function installOfflineImportInBackground(): Promise<void> {
+  if (import.meta.env.DEV || !('serviceWorker' in navigator) || !('caches' in window)) return;
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) {
+    return;
   }
-  // Without a controlling service worker nothing was cached (e.g. the dev server).
-  if (!(await offlineImportReady())) {
-    throw new UserFacingError(
-      import.meta.env.DEV
-        ? 'Offline tools cannot be saved on the dev server (it has no service worker). Run `pnpm offline` and use http://localhost:4173 instead.'
-        : 'The files were downloaded but could not be saved for offline use: no service worker is active on this page (e.g. a private window that blocks them).',
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    // First visit: the new service worker claims this page shortly (clientsClaim).
+    await new Promise((resolve) =>
+      navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }),
     );
   }
+  if (await offlineImportReady()) return;
+  const current = await loadManifest();
+  if (!current) return; // not deployed here, or offline
+  const base = pyodideBase();
+  const cache = await caches.open(PYODIDE_CACHE);
+  // Drop files from an earlier deployment (the manifest itself was just refreshed).
+  for (const req of await cache.keys()) {
+    if (!req.url.endsWith('/manifest.json')) await cache.delete(req);
+  }
+  for (const f of current.manifest.files) {
+    // Through the service worker (CacheFirst), which stores each file.
+    const res = await fetch(base + f.path);
+    if (!res.ok) throw new Error(`Could not download ${f.path} (HTTP ${res.status})`);
+    await res.arrayBuffer();
+  }
+  if (!(await allCached(cache, current.manifest))) {
+    throw new Error('offline import tools downloaded but not cached (no active service worker?)');
+  }
+  await cache.put(base + INSTALLED, new Response(current.text));
 }
 
 let worker: Worker | undefined;
@@ -95,7 +115,7 @@ export function importPjnzOffline(
             new UserFacingError(
               m.userFacing
                 ? `This file could not be imported: ${m.message}`
-                : `The offline importer could not start. It needs its tools downloaded once while online (${m.message}).`,
+                : `Could not reach the import service, and this device does not have the offline import tools yet. They download automatically the first time the app is opened online. (${m.message})`,
             ),
           );
         };

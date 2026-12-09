@@ -23,7 +23,7 @@ pnpm exec playwright install chromium   # once, for e2e
 | Command           | What it does                                                              |
 | ----------------- | ------------------------------------------------------------------------- |
 | `pnpm dev`        | web (http://localhost:5173), sync-server (:3030), importer (:8000) at once |
-| `pnpm offline`    | production build + preview (http://localhost:4173, service worker on), sync-server, importer: use this to test offline / "Download offline import tools" |
+| `pnpm offline`    | production build + preview (http://localhost:4173, service worker on), sync-server, importer: use this to test offline and offline Project creation |
 | `pnpm test`       | all unit tests: vitest in every package + importer pytest (via `uv run`)  |
 | `pnpm e2e`        | Playwright; starts web + sync-server + importer itself (reuses running)   |
 | `pnpm lint`       | eslint, prettier, tsc typecheck, ruff                                     |
@@ -43,8 +43,8 @@ installed `avenir-spectrum-import-pjnz`, `avenir-spectrum-common`, `leapfrog-goa
 
 ## Using the app
 
-- **Projects page:** "Import PJNZ" (or drop a file) creates a Project; "Open Project file" merges a
-  `.lfproj`; "Offline tools" is a collapsible panel.
+- **Projects page:** "Import PJNZ" (or drop a file) creates a Project (on this device if the
+  importer is unreachable); "Open Project file" merges a `.lfproj`.
 - **Project page:** the left sidebar lists Scenarios (Run, and a `⋯` menu for the rest). Tabs: Inputs
   (PrEP coverage, PrEP product mix, ART coverage) and Results.
 - **Drag chart** (PrEP and ART coverage): drag a free point up or down to reshape the series, and
@@ -76,13 +76,15 @@ uv run python -m tests.golden         # regenerate the cross-language golden Bas
 
 ## Offline Project creation (Pyodide)
 
-If the importer service is unreachable, the Projects page offers "Create Project offline": the
-same Python importer code runs in the browser via Pyodide (`packages/pyodide-import`). The
-~42 MB of assets (Pyodide, numpy/scipy/pandas, the pinned Avenir wheels) are not committed. They are
-assembled by `node packages/pyodide-import/scripts/fetch-assets.mjs` (run automatically by
-`pnpm dev`/`pnpm build` and the Pyodide vitest; needs the network once) and served from
-`/pyodide/`. Click "Download offline import tools" while online to cache them in the service
-worker (production build only); after that Projects can be created with no connection.
+If the importer service is unreachable, importing a PJNZ runs on the device instead: the same
+Python importer code runs in the browser via Pyodide (`packages/pyodide-import`). The ~20 MB of
+assets (Pyodide, numpy, pydantic, the pinned Avenir wheels installed without their unused
+dependencies) are not committed. They are assembled by
+`node packages/pyodide-import/scripts/fetch-assets.mjs` (run automatically by `pnpm dev`/`pnpm build`
+and the Pyodide vitest; needs the network once) and served from `/pyodide/`. Production builds
+cache them in the background on first visit (skipped when the browser asks to save data), and
+refresh the cache when a deployment changes them (`manifest.json` lists each file's sha256); after
+that Projects can be created with no connection.
 
 ## Docker
 

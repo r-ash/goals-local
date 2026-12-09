@@ -16,7 +16,7 @@ test.skip(
   'Pyodide assets missing: run `pnpm --filter @lf-local/web prepare:pyodide`',
 );
 
-test('with the offline import tools downloaded, a Project can be created from a PJNZ with no connection at all', async ({
+test('the offline import tools install themselves, then a Project can be created from a PJNZ with no connection at all', async ({
   page,
   context,
 }) => {
@@ -28,15 +28,22 @@ test('with the offline import tools downloaded, a Project can be created from a 
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 
-  await page.getByText('Offline tools', { exact: true }).click();
-  await page.getByRole('button', { name: /Download offline import tools/ }).click();
-  await expect(page.getByTestId('offline-import-ready')).toBeVisible({ timeout: 240_000 });
+  // The app caches the offline import tools in the background on its own: no user action.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const cache = await caches.open('lf-pyodide');
+          return !!(await cache.match(new URL('pyodide/__installed-manifest__', location.href)));
+        }),
+      { timeout: 240_000, intervals: [1000] },
+    )
+    .toBe(true);
 
   await context.setOffline(true);
   await page.reload();
+  // The import service is unreachable, so the PJNZ is imported on this device without asking.
   await page.getByLabel('New Project from PJNZ').setInputFiles(SA_PJNZ);
-  await expect(page.getByRole('alert')).toContainText('Could not reach the importer');
-  await page.getByRole('button', { name: 'Create Project offline' }).click();
 
   await expect(page.getByText(/Goals base year 2025/)).toBeVisible({ timeout: 120_000 });
   await expect(page.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario');

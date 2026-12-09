@@ -73,7 +73,7 @@ You can inspect all of these in Chrome DevTools under **Application**.
 | Last selected Project page tab and Inputs sub-tab (`lib/tabMemory.ts`) | localStorage key **`lf-local:tabs`** | No |
 | Last Results per Scenario, with the input hash they came from | IndexedDB database **`lf-local-results`** | No (ADR-0001) |
 | App shell, JS, the WASM model | Cache Storage (Workbox precache), **production builds only** | n/a |
-| Pyodide offline-import tools (~42 MB, only when requested) | Cache Storage **`lf-pyodide`**, production builds only | n/a |
+| Pyodide offline-import tools (~20 MB, only when requested) | Cache Storage **`lf-pyodide`**, production builds only | n/a |
 
 On the server, the sync server writes the same Automerge docs to `apps/sync-server/data/` (or the
 `sync-data` volume in Docker).

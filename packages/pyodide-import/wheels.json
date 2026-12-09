@@ -21,32 +21,11 @@
     "file": "avenir_spectrum_import_pjnz-0.1.16-py3-none-any.whl"
   },
   {
-    "name": "azure-core",
-    "version": "1.41.0",
-    "url": "https://files.pythonhosted.org/packages/5b/db/325c6d7312d2200251c52323878281045aaffcb5586612296484e4280eaa/azure_core-1.41.0-py3-none-any.whl",
-    "sha256": "522b4011e8180b1a3dcd2024396a4e7fe9ac37fb8597db47163d230b5efe892d",
-    "file": "azure_core-1.41.0-py3-none-any.whl"
-  },
-  {
-    "name": "azure-storage-blob",
-    "version": "12.31.1",
-    "url": "https://files.pythonhosted.org/packages/1a/93/b9f0dc477827887aef64012946bdba65e9aad67084ad38044661a72fe47d/azure_storage_blob-12.31.1-py3-none-any.whl",
-    "sha256": "9e012d5f4ab658b7cb8a4581329d7a7aa2bf5f39b4d63baeefaae7f9e90fe6f0",
-    "file": "azure_storage_blob-12.31.1-py3-none-any.whl"
-  },
-  {
     "name": "et-xmlfile",
     "version": "2.0.0",
     "url": "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl",
     "sha256": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
     "file": "et_xmlfile-2.0.0-py3-none-any.whl"
-  },
-  {
-    "name": "isodate",
-    "version": "0.7.2",
-    "url": "https://files.pythonhosted.org/packages/15/aa/0aca39a37d3c7eb941ba736ede56d689e7be91cab5d9ca846bde3999eba6/isodate-0.7.2-py3-none-any.whl",
-    "sha256": "28009937d8031054830160fce6d409ed342816b543597cece116d966c6d99e15",
-    "file": "isodate-0.7.2-py3-none-any.whl"
   },
   {
     "name": "loguru",

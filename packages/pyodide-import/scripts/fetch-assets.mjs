@@ -1,22 +1,31 @@
 /* global process, fetch, console */
 // Assembles the self-hosted Pyodide asset directory used for offline Project creation:
 //   <out>/pyodide core (from the npm `pyodide` package), the Pyodide-built wheels the importer needs
-//   (numpy, scipy, pandas, ... from the Pyodide CDN, checked against pyodide-lock.json sha256),
+//   (numpy, pydantic, ... from the Pyodide CDN, checked against pyodide-lock.json sha256),
 //   the pinned pure-Python wheels in wheels.json (from PyPI, sha256 checked),
-//   the importer's Python sources (services/importer/src/importer, the same code the server runs),
-//   and manifest.json listing every file (used to prefetch for offline use).
+//   the importer's Python sources (services/importer/src/importer, the same code the server runs)
+//   plus py/azure_stubs.py, and manifest.json listing every file (used to prefetch for offline use).
+// Files in <out> that are no longer part of the set are deleted.
+//
+// The Avenir wheels are installed with deps=false, so only what a PJNZ import actually imports is
+// shipped. Deliberately left out (their declared dependencies, unused on the import path):
+//   scipy (AvenirCommon BayesianCalibrator), pandas (SpectrumCommon EPP readers), and
+//   azure-storage-blob/azure-core with cryptography, cffi, requests, isodate (blob storage, which
+//   is imported at module load: py/azure_stubs.py stands in for it).
 // Usage: node scripts/fetch-assets.mjs <outDir>
 import { createHash } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
+  readdirSync,
   readFileSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -28,17 +37,7 @@ const pyodideVersion = JSON.parse(readFileSync(join(pyodideDir, 'package.json'),
 const CDN = `https://cdn.jsdelivr.net/pyodide/v${pyodideVersion}/full/`;
 
 /** Packages we ask Pyodide to load itself (their dependency closure comes from the lockfile). */
-export const BUILTIN_PACKAGES = [
-  'micropip',
-  'numpy',
-  'scipy',
-  'pandas',
-  'pydantic',
-  'requests',
-  'ujson',
-  'cryptography',
-  'typing-extensions',
-];
+export const BUILTIN_PACKAGES = ['micropip', 'numpy', 'pydantic', 'ujson', 'typing-extensions'];
 const CORE = [
   'pyodide.mjs',
   'pyodide.asm.mjs',
@@ -47,6 +46,8 @@ const CORE = [
   'pyodide-lock.json',
 ];
 const PY_SOURCES = ['__init__.py', 'baseline.py', 'pjnz.py', 'goals_ss.py', 'versions.py'];
+/** Pyodide-only Python modules from this package's py/ directory. */
+const PY_STUBS = ['azure_stubs.py'];
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 mkdirSync(out, { recursive: true });
@@ -62,7 +63,14 @@ async function download(url, dest, expectedSha) {
 }
 
 const files = [];
-const add = (rel) => files.push({ path: rel, size: statSync(join(out, rel)).size });
+// sha256 per file: any content change (even to an unversioned name like py/importer/pjnz.py)
+// changes the manifest, which is how the web app knows to refresh its cached copy.
+const add = (rel) =>
+  files.push({
+    path: rel,
+    size: statSync(join(out, rel)).size,
+    sha256: sha256(readFileSync(join(out, rel))),
+  });
 
 for (const f of CORE) {
   copyFileSync(join(pyodideDir, f), join(out, f));
@@ -96,11 +104,28 @@ for (const f of PY_SOURCES) {
   );
   add(`py/importer/${f}`);
 }
+for (const f of PY_STUBS) {
+  copyFileSync(join(pkgDir, 'py', f), join(out, 'py', f));
+  add(`py/${f}`);
+}
+
+// Drop anything left over from an earlier, larger asset set.
+const keep = new Set([...files.map((f) => f.path), 'manifest.json']);
+const prune = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, e.name);
+    if (e.isDirectory()) prune(full);
+    else if (!keep.has(relative(out, full).split('\\').join('/'))) rmSync(full);
+  }
+};
+prune(out);
+
 const manifest = {
   pyodideVersion,
   builtinPackages: BUILTIN_PACKAGES,
   wheels: wheels.map((w) => `wheels/${w.file}`),
-  pySources: PY_SOURCES.map((f) => `py/importer/${f}`),
+  // Stubs first: they must be importable before the importer runs.
+  pySources: [...PY_STUBS.map((f) => `py/${f}`), ...PY_SOURCES.map((f) => `py/importer/${f}`)],
   files,
   totalBytes: files.reduce((a, f) => a + f.size, 0),
 };

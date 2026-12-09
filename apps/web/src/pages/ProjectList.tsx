@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRepo, useDocument } from '@automerge/automerge-repo-react-hooks';
 import type { AutomergeUrl } from '@automerge/automerge-repo';
@@ -11,16 +11,11 @@ import {
   listProjectUrls,
   UserFacingError,
 } from '../lib/projects';
-import {
-  downloadOfflineImport,
-  importPjnzOffline,
-  offlineImportReady,
-  offlineImportSize,
-} from '../lib/offlineImport';
+import { importPjnzOffline } from '../lib/offlineImport';
 import { importProjectFile } from '../lib/projectFile';
 import { projectPath } from '../lib/routes';
 import { Badge, Button } from '../components/ui';
-import { Download, FolderOpen, Upload } from 'lucide-react';
+import { FolderOpen, Upload } from 'lucide-react';
 
 function ProjectCard({ url }: { url: AutomergeUrl }) {
   const [doc] = useDocument<ProjectDoc>(url);
@@ -62,51 +57,15 @@ export function ProjectList() {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  // Set when the importer service is unreachable: the file waits for "Create Project offline".
-  const [pending, setPending] = useState<File | null>(null);
+  // Set while importing on this device (the import service was unreachable).
   const [progress, setProgress] = useState<string | null>(null);
-  const [toolsReady, setToolsReady] = useState<boolean | null>(null);
-  const [toolsSize, setToolsSize] = useState<number | undefined>();
-  const [toolsBusy, setToolsBusy] = useState<string | null>(null);
 
-  useEffect(() => {
-    void offlineImportReady().then(setToolsReady);
-    void offlineImportSize().then(setToolsSize);
-  }, []);
-
-  async function onDownloadTools() {
-    setError(null);
-    setToolsBusy('Downloading…');
+  /** The import service could not be reached: import on this device instead (Pyodide). */
+  async function createOffline(file: File): Promise<AutomergeUrl> {
+    setProgress('Starting');
     try {
-      await downloadOfflineImport((done, total) =>
-        setToolsBusy(`Downloading… ${Math.round((done / Math.max(total, 1)) * 100)}%`),
-      );
-      setToolsReady(true);
-    } catch (e) {
-      setError(e instanceof UserFacingError ? e.message : 'The download failed. Try again.');
+      return createProject(repo, await importPjnzOffline(file, setProgress), editor);
     } finally {
-      setToolsBusy(null);
-    }
-  }
-
-  async function onCreateOffline() {
-    if (!pending) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const bytes = await importPjnzOffline(pending, setProgress);
-      const url = createProject(repo, bytes, editor);
-      setPending(null);
-      setUrls(listProjectUrls());
-      navigate(projectPath(url));
-    } catch (e) {
-      setError(
-        e instanceof UserFacingError
-          ? e.message
-          : 'Something went wrong while creating the Project from this file.',
-      );
-    } finally {
-      setBusy(false);
       setProgress(null);
     }
   }
@@ -115,13 +74,17 @@ export function ProjectList() {
     if (!file) return;
     setBusy(true);
     setError(null);
-    setPending(null);
     try {
-      const url = await createProjectFromPjnz(repo, file, editor);
+      let url: AutomergeUrl;
+      try {
+        url = await createProjectFromPjnz(repo, file, editor);
+      } catch (e) {
+        if (!(e instanceof ImporterUnreachableError)) throw e;
+        url = await createOffline(file);
+      }
       setUrls(listProjectUrls());
       navigate(projectPath(url));
     } catch (e) {
-      if (e instanceof ImporterUnreachableError) setPending(file);
       setError(
         e instanceof UserFacingError
           ? e.message
@@ -199,29 +162,17 @@ export function ProjectList() {
           void onFile(e.dataTransfer.files[0]);
         }}
       >
-        Drop a Spectrum PJNZ here to create a Project. Creating a Project needs a connection;
-        opening a Project file works offline and merges into any copy already on this device.
+        Drop a Spectrum PJNZ file here to create a Project, or use Open Project file for a
+        <code className="mx-0.5">.lfproj</code> someone has sent you.
       </div>
-      {busy && <p role="status">{progress ? `Importing offline: ${progress}…` : 'Importing…'}</p>}
+      {busy && (
+        <p role="status">{progress ? `Importing on this device: ${progress}…` : 'Importing…'}</p>
+      )}
       {error && (
         <p role="alert" className="rounded bg-red-50 p-2 text-red-800">
           {error}
         </p>
       )}
-      {pending && !busy && (
-        <div className="rounded-lg border border-slate-200 bg-white p-3">
-          <Button variant="secondary" onClick={() => void onCreateOffline()}>
-            Create Project offline
-          </Button>
-          <p className="mt-1 text-sm text-slate-600">
-            Imports {pending.name} on this device instead.{' '}
-            {toolsReady
-              ? 'The offline import tools are ready.'
-              : 'This needs the offline import tools, which must be downloaded once while online.'}
-          </p>
-        </div>
-      )}
-
       {urls.length === 0 ? (
         <p className="text-slate-600">No Projects on this device yet.</p>
       ) : (
@@ -231,41 +182,6 @@ export function ProjectList() {
           ))}
         </ul>
       )}
-
-      <details
-        className="rounded-lg border border-slate-200 bg-white p-3 text-sm"
-        open={pending !== null || undefined}
-      >
-        <summary className="cursor-pointer font-medium">Offline tools</summary>
-        <div className="mt-2 space-y-2">
-          {toolsReady === false && toolsSize !== undefined && (
-            <div>
-              <Button
-                size="sm"
-                disabled={toolsBusy !== null}
-                onClick={() => void onDownloadTools()}
-              >
-                <Download size={14} aria-hidden="true" /> Download offline import tools (
-                {Math.round(toolsSize / 1e6)} MB)
-              </Button>
-              {toolsBusy && (
-                <span role="status" className="ml-2">
-                  {toolsBusy}
-                </span>
-              )}
-              <p className="mt-1 text-slate-600">
-                Optional. Lets you create Projects from a PJNZ with no connection.
-              </p>
-            </div>
-          )}
-          {toolsReady && (
-            <p className="text-green-800" data-testid="offline-import-ready">
-              Offline import tools downloaded: you can create Projects without a connection.
-            </p>
-          )}
-          {toolsReady === null && <p className="text-slate-600">Checking…</p>}
-        </div>
-      </details>
     </section>
   );
 }
