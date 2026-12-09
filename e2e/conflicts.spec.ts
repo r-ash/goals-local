@@ -36,8 +36,10 @@ async function shareFromA(page: Page): Promise<string> {
   await expect(page.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario', {
     timeout: 60_000,
   });
-  await page.getByRole('button', { name: 'Share' }).click();
-  return page.getByLabel(/Anyone with this link/).inputValue();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const link = await page.getByLabel(/Anyone with this link/).inputValue();
+  await page.keyboard.press('Escape');
+  return link;
 }
 
 async function scaleUp(page: Page, series: RegExp, target: string) {

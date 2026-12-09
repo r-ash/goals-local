@@ -2,9 +2,14 @@ import type { AutomergeUrl } from '@automerge/automerge-repo';
 
 const PREFIX = 'automerge:';
 
-/** `/project/<document id>` — the Project's Automerge URL without the scheme. */
+/** The Project's id in routes and share links: its Automerge URL without the scheme. */
+export function projectIdOf(url: AutomergeUrl): string {
+  return url.slice(PREFIX.length);
+}
+
+/** `/project/<document id>`. */
 export function projectPath(url: AutomergeUrl): string {
-  return `/project/${url.slice(PREFIX.length)}`;
+  return `/project/${projectIdOf(url)}`;
 }
 
 export function projectUrlFromParam(id: string): AutomergeUrl {

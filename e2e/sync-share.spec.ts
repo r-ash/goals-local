@@ -24,8 +24,10 @@ async function createProjectAndShare(page: Page): Promise<string> {
   await expect(page.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario', {
     timeout: 60_000,
   });
-  await page.getByRole('button', { name: 'Share' }).click();
-  return page.getByLabel(/Anyone with this link/).inputValue();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const link = await page.getByLabel(/Anyone with this link/).inputValue();
+  await page.keyboard.press('Escape');
+  return link;
 }
 
 test('a shared link opens the same Project (and Scenarios) for another Collaborator', async ({

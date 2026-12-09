@@ -3,6 +3,20 @@ import { generateName } from '@lf-local/domain';
 import { Button } from '../components/ui';
 
 const KEY = 'lf-local:displayName';
+const DEVICE_KEY = 'lf-local:deviceId';
+
+/** A random id for this device (browser profile), stored once. Not secret, not an account. */
+export function loadOrCreateDeviceId(): string {
+  try {
+    const existing = localStorage.getItem(DEVICE_KEY);
+    if (existing) return existing;
+    const id = crypto.randomUUID();
+    localStorage.setItem(DEVICE_KEY, id);
+    return id;
+  } catch {
+    return crypto.randomUUID(); // storage unavailable: a new id each session
+  }
+}
 
 export function loadDisplayName(): string | null {
   try {
@@ -34,24 +48,31 @@ interface DisplayNameValue {
   name: string;
   /** Same as `name`; kept for call sites that record an author. */
   editor: string;
+  /** This device's id: how it is listed among a Project's Collaborators and in presence. */
+  deviceId: string;
   setName(name: string): void;
 }
 
 const Ctx = createContext<DisplayNameValue>({
   name: 'unknown',
   editor: 'unknown',
+  deviceId: 'unknown',
   setName: () => {},
 });
 
 export function DisplayNameProvider({ children }: { children: ReactNode }) {
   const [name, setNameState] = useState<string>(() => loadOrCreateDisplayName());
+  const [deviceId] = useState(loadOrCreateDeviceId);
   const setName = useCallback((n: string) => {
     const trimmed = n.trim();
     if (!trimmed) return;
     saveDisplayName(trimmed);
     setNameState(trimmed);
   }, []);
-  const value = useMemo(() => ({ name, editor: name, setName }), [name, setName]);
+  const value = useMemo(
+    () => ({ name, editor: name, deviceId, setName }),
+    [name, deviceId, setName],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

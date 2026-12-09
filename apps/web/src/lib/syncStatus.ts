@@ -1,3 +1,4 @@
+import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { DocHandle, Repo, StorageId } from '@automerge/automerge-repo';
 
 export type SyncStatus = 'offline' | 'syncing' | 'synced';
@@ -121,4 +122,17 @@ export class SyncMonitor {
     this.status = next;
     for (const l of this.listeners) l();
   }
+}
+
+/** The app's SyncMonitor, for components below the header (provided by App). */
+export const SyncMonitorContext = createContext<SyncMonitor | null>(null);
+
+const alwaysSynced = () => () => {};
+/** This device's sync status ('synced' when there is no monitor, e.g. in isolated tests). */
+export function useSyncStatus(): SyncStatus {
+  const monitor = useContext(SyncMonitorContext);
+  return useSyncExternalStore(
+    monitor?.subscribe ?? alwaysSynced,
+    monitor?.getSnapshot ?? (() => 'synced' as const),
+  );
 }

@@ -35,6 +35,18 @@ export interface ProjectDoc {
   scenarios: Record<string, Scenario>;
   scenarioOrder: string[];
   referenceScenarioId: string;
+  /**
+   * Every device that has opened this Project, keyed by its device id (see collaborators.ts).
+   * Absent in Projects created before it existed; filled in as devices open them.
+   */
+  collaborators?: Record<string, Collaborator>;
+}
+
+/** A device that has opened a Project. */
+export interface Collaborator {
+  /** The device's display name, kept up to date when it changes. */
+  name: string;
+  firstOpenedAt: string;
 }
 
 export const FIRST_SCENARIO_NAME = 'Baseline scenario';
@@ -58,6 +70,8 @@ export function newProjectDoc(args: {
     scenarios: { [id]: { name: FIRST_SCENARIO_NAME, createdAt: now, edits: {} } },
     scenarioOrder: [id],
     referenceScenarioId: id,
+    // Created empty up front, so two devices adding themselves never race to create the map.
+    collaborators: {},
   };
 }
 

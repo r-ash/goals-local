@@ -65,8 +65,12 @@ _Avoid_: Treatment coverage, number on ART (the Baseline may express past years 
 ### Collaboration
 
 **Collaborator**:
-Anyone who holds a **Project**'s share link or **Project file**. All Collaborators can view and edit; there are no roles. Identified only by a display name. Each device starts with a generated name (such as "wandering_wombat"), which the Collaborator can change at any time.
+Anyone who holds a **Project**'s share link or **Project file**. All Collaborators can view and edit; there are no roles. Shown by a display name. Each device starts with a generated name (such as "wandering_wombat"), which the Collaborator can change at any time. A Project lists every device that has opened it (ADR-0004), so one person on two devices is two Collaborators. A Project nobody else has opened is "only you so far".
 _Avoid_: User account, owner, member
+
+**Here now**:
+A **Collaborator** who has the **Project** open at this moment, as told by short-lived presence messages through the sync server. Never stored.
+_Avoid_: Online (the device may be online without the Project open), active
 
 **Project file**:
 A single file containing a whole **Project** (Baseline, Scenarios, Edits and their history) for sharing without a server. Importing it merges with any copy of that Project already present.

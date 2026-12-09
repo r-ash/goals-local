@@ -12,3 +12,4 @@ export * from './csv';
 export * from './names';
 export * from './changeMessage';
 export * from './reshape';
+export * from './collaborators';

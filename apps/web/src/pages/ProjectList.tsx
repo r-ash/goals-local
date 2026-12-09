@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useRepo, useDocument } from '@automerge/automerge-repo-react-hooks';
 import type { AutomergeUrl } from '@automerge/automerge-repo';
-import type { ProjectDoc } from '@lf-local/domain';
+import { lastEdit, projectPeople, type ProjectDoc } from '@lf-local/domain';
 import { useDisplayName } from '../lib/displayName';
 import {
   createProject,
@@ -13,9 +13,60 @@ import {
 } from '../lib/projects';
 import { importPjnzOffline } from '../lib/offlineImport';
 import { importProjectFile } from '../lib/projectFile';
-import { projectPath } from '../lib/routes';
+import { projectIdOf, projectPath } from '../lib/routes';
+import { relativeTime } from '../lib/historyFormat';
+import { shareLink } from '../lib/share';
+import { AvatarStack } from '../components/ProjectSharing';
 import { Badge, Button } from '../components/ui';
-import { FolderOpen, Upload } from 'lucide-react';
+import { Check, FolderOpen, Monitor, Upload } from 'lucide-react';
+
+/** Card footer: who the Project is shared with, or "Only you so far" with a quick copy link. */
+function SharingState({ doc, url }: { doc: ProjectDoc; url: AutomergeUrl }) {
+  const { deviceId, name } = useDisplayName();
+  const [copied, setCopied] = useState(false);
+  const people = projectPeople(doc, deviceId, name).map((p) => ({ ...p, hereNow: false }));
+  const others = people.length - 1;
+  if (others > 0) {
+    const last = lastEdit(doc);
+    return (
+      <p
+        data-testid="project-sharing"
+        className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm text-slate-700"
+      >
+        <AvatarStack people={people} size="sm" />
+        <span>
+          Shared with {others} {others === 1 ? 'other' : 'others'}
+          {last && ` · ${last.by} edited ${relativeTime(Date.parse(last.at), Date.now())}`}
+        </span>
+      </p>
+    );
+  }
+  return (
+    <p
+      data-testid="project-sharing"
+      className="mt-3 flex items-center gap-2 border-t border-slate-100 pt-3 text-sm text-slate-600"
+    >
+      <Monitor size={16} aria-hidden="true" />
+      Only you so far ·{/* Above the card's full-size link, so it gets its own clicks. */}
+      <button
+        type="button"
+        className="relative z-10 flex items-center gap-1 font-medium text-blue-700 hover:text-blue-900 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:outline-none"
+        onClick={() => {
+          void navigator.clipboard?.writeText(shareLink(projectIdOf(url)));
+          setCopied(true);
+        }}
+      >
+        {copied ? (
+          <>
+            <Check size={14} aria-hidden="true" /> Link copied
+          </>
+        ) : (
+          'Copy share link'
+        )}
+      </button>
+    </p>
+  );
+}
 
 function ProjectCard({ url }: { url: AutomergeUrl }) {
   const [doc] = useDocument<ProjectDoc>(url);
@@ -44,6 +95,7 @@ function ProjectCard({ url }: { url: AutomergeUrl }) {
           {doc.scenarioOrder.length} {doc.scenarioOrder.length === 1 ? 'Scenario' : 'Scenarios'}
         </Badge>
       </div>
+      <SharingState doc={doc} url={url} />
     </li>
   );
 }

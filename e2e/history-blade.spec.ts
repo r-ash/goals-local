@@ -33,8 +33,9 @@ test('two Collaborators see each other in History, live', async ({ browser }) =>
       'Baseline scenario',
       { timeout: 60_000 },
     );
-    await a.page.getByRole('button', { name: 'Share link' }).click();
+    await a.page.getByRole('button', { name: 'Share', exact: true }).click();
     const link = await a.page.getByLabel(/Anyone with this link/).inputValue();
+    await a.page.keyboard.press('Escape');
 
     // A renames a Scenario and sets a PrEP coverage Edit.
     await scenarioAction(a.page, 'Baseline scenario', 'Rename');

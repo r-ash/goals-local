@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { useDocument, useRepo } from '@automerge/automerge-repo-react-hooks';
+import { useDocHandle, useDocument, useRepo } from '@automerge/automerge-repo-react-hooks';
 import {
   addScenario,
   applyScenario,
@@ -17,6 +17,8 @@ import {
   setEdit,
   setReferenceScenario,
   inputHash,
+  needsCollaboratorRecord,
+  recordCollaborator,
   resultsStatus,
   seriesLabel,
   type BaselineDoc,
@@ -25,12 +27,11 @@ import {
   type Edit,
   type ResultsStatus,
 } from '@lf-local/domain';
-import type { AutomergeUrl } from '@automerge/automerge-repo';
+import type { AutomergeUrl, DocHandle } from '@automerge/automerge-repo';
 import { projectUrlFromParam } from '../lib/routes';
 import { decodeBaselineDoc, registerProject } from '../lib/projects';
 import { useDisplayName } from '../lib/displayName';
 import { changeProject, type ProjectChangeFn } from '../lib/projectChange';
-import { shareLink } from '../lib/share';
 import {
   downloadBytes,
   downloadText,
@@ -50,6 +51,7 @@ import { EditorBoundary } from '../components/EditorBoundary';
 import { HistoryBlade } from '../components/HistoryBlade';
 import { clearLocks } from '../lib/locks';
 import { ScenarioSidebarItem } from '../components/ScenarioSidebarItem';
+import { ProjectSharing } from '../components/ProjectSharing';
 import {
   Button,
   DropdownMenu,
@@ -63,7 +65,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '../components/ui';
-import { FileDown, History, Play, Plus, Share2, TriangleAlert } from 'lucide-react';
+import { FileDown, History, Play, Plus, TriangleAlert } from 'lucide-react';
 import {
   inputTabForSeries,
   loadTabs,
@@ -77,6 +79,7 @@ export function ProjectPage() {
   const { id = '' } = useParams();
   const url = projectUrlFromParam(id);
   const [project, changeDoc] = useDocument<ProjectDoc>(url);
+  const handle = useDocHandle<ProjectDoc>(url);
   // Opening a shared link adds the Project to this device's list.
   useEffect(() => {
     if (project) registerProject(url);
@@ -88,7 +91,7 @@ export function ProjectPage() {
       </p>
     );
   }
-  return <LoadedProject project={project} projectId={id} change={changeDoc} />;
+  return <LoadedProject project={project} projectId={id} change={changeDoc} handle={handle} />;
 }
 
 interface ScenarioResults {
@@ -100,14 +103,15 @@ function LoadedProject({
   project,
   projectId,
   change: changeDoc,
+  handle,
 }: {
   project: ProjectDoc;
   projectId: string;
   change: ProjectChangeFn;
+  handle: DocHandle<ProjectDoc> | undefined;
 }) {
   const [hidden, setHidden] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [sharing, setSharing] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   /** An Input series to open in its editor (from the Conflicts menu), until the editor has. */
   const [focus, setFocus] = useState<{ scenarioId: string; key: string } | null>(null);
@@ -131,9 +135,18 @@ function LoadedProject({
       setFileError('Could not create the Project file.');
     }
   }
-  const { editor } = useDisplayName();
+  const { editor, deviceId } = useDisplayName();
   const change = (fn: (d: ProjectDoc) => void, action?: string) =>
     changeProject(changeDoc, editor, fn, action);
+  // Opening a Project lists this device among its Collaborators (and keeps its name current), so
+  // everyone can see who it is shared with. Re-runs if a concurrent change dropped the record.
+  const recordNeeded = needsCollaboratorRecord(project, deviceId, editor);
+  useEffect(() => {
+    if (recordNeeded) {
+      change((d) => recordCollaborator(d, deviceId, editor), 'record-collaborator');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recordNeeded, deviceId, editor]);
   const referenceId = effectiveReferenceId(project);
   const [baselineDoc] = useDocument<BaselineDoc>(project.baselineDocUrl as AutomergeUrl);
   const runner = useRunner();
@@ -295,7 +308,7 @@ function LoadedProject({
             Years {m.firstYear}–{m.finalYear} · Goals base year {m.goalsBaseYear}
           </p>
         </div>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {conflicts.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -303,7 +316,7 @@ function LoadedProject({
                   variant="secondary"
                   size="sm"
                   data-testid="conflicts-badge"
-                  className="mr-2 border-red-300 bg-red-50 text-red-900 hover:bg-red-100"
+                  className="border-red-300 bg-red-50 text-red-900 hover:bg-red-100"
                 >
                   <TriangleAlert size={14} aria-hidden="true" /> Conflicts ({conflicts.length})
                 </Button>
@@ -326,12 +339,7 @@ function LoadedProject({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <IconButton
-            label="Share link"
-            icon={<Share2 size={18} />}
-            aria-expanded={sharing}
-            onClick={() => setSharing(!sharing)}
-          />
+          {handle && <ProjectSharing handle={handle} project={project} projectId={projectId} />}
           <IconButton
             label="Download Project file"
             icon={<FileDown size={18} />}
@@ -356,34 +364,6 @@ function LoadedProject({
           {fileError}
         </p>
       )}
-      {sharing && (
-        <div
-          className="rounded-lg border border-slate-200 bg-white p-3 text-sm"
-          aria-label="Share this Project"
-        >
-          <label htmlFor="share-link">Anyone with this link can view and edit this Project.</label>
-          <div className="mt-1 flex gap-2">
-            <input
-              id="share-link"
-              readOnly
-              className="w-full rounded border border-slate-300 px-2 py-1"
-              value={shareLink(projectId)}
-              onFocus={(e) => e.currentTarget.select()}
-            />
-            <Button
-              size="sm"
-              onClick={() => void navigator.clipboard?.writeText(shareLink(projectId))}
-            >
-              Copy
-            </Button>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Changes sync through the server whenever you are online. The link needs the Project to
-            have synced at least once.
-          </p>
-        </div>
-      )}
-
       <div className="grid items-start gap-5 min-[900px]:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className="rounded-lg border border-slate-200 bg-white p-3">
           <h3 className="px-1 pb-2 text-sm font-semibold text-slate-700">Scenarios</h3>
