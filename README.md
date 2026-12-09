@@ -90,6 +90,11 @@ that Projects can be created with no connection.
 
 `docker compose up --build` runs sync-server and importer (web is served by `pnpm dev`).
 
+## Azure demo
+
+`infra/deploy.sh` deploys everything to Azure (Static Web App + two Container Apps, Bicep in
+`infra/main.bicep`). See `infra/README.md`.
+
 ## Layout
 
 ```
@@ -101,4 +106,5 @@ packages/model-wasm Goals model as WASM + wrapper
 packages/pyodide-import  PJNZ -> Baseline in the browser (Pyodide), optional
 vendor/leapfrog-core vendored C++ model (see vendor/VENDORED.md)
 fixtures/pjnz       sample PJNZ files
+infra               Azure demo deployment (Bicep + deploy.sh)
 ```

@@ -1,0 +1,13 @@
+{
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".mjs": "text/javascript",
+    ".whl": "application/zip",
+    ".py": "text/x-python",
+    ".webmanifest": "application/manifest+json"
+  },
+  "routes": [
+    { "route": "/sw.js", "headers": { "cache-control": "no-cache" } },
+    { "route": "/manifest.webmanifest", "headers": { "cache-control": "no-cache" } }
+  ]
+}

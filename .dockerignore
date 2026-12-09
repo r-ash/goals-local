@@ -1,0 +1,13 @@
+# Build context for apps/sync-server/Dockerfile (and anything else built from the repo root).
+**/node_modules
+**/.venv
+**/__pycache__
+**/dist
+.git
+.scratch
+fixtures
+apps/web/public/pyodide
+packages/pyodide-import/assets
+packages/model-wasm/build
+test-results
+playwright-report
