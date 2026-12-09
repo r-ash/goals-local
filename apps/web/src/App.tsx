@@ -48,7 +48,7 @@ export function App({ repo, Router = HashRouter }: { repo: Repo; Router?: typeof
         <Router>
           <header className="flex flex-wrap items-center gap-3 border-b border-slate-200 bg-white px-4 py-2">
             <Link to="/" className="text-xl font-semibold tracking-tight text-slate-900">
-              lf-local
+              Goals
             </Link>
             <span className="ml-auto flex flex-wrap items-center gap-3">
               <SyncIndicator monitor={monitor} />

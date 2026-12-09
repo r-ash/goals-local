@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: false,
       manifest: {
-        name: 'lf-local',
-        short_name: 'lf-local',
+        name: 'Goals',
+        short_name: 'Goals',
         description: 'Local-first Goals model: explore HIV intervention Scenarios offline.',
         theme_color: '#1d4ed8',
         background_color: '#ffffff',

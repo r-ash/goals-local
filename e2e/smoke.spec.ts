@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('web app loads', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'lf-local' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Goals', exact: true })).toBeVisible();
 });
 
 test('sync-server is healthy', async ({ request }) => {
