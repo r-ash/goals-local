@@ -68,6 +68,12 @@ describe('createProject', () => {
       Array.from(smallBaseline),
     );
   });
+  it('numbers the name when the same file is imported again, so the two can be told apart', async () => {
+    const repo = new Repo();
+    const first = await repo.find<ProjectDoc>(createProject(repo, smallBaseline, 'tester'));
+    const second = await repo.find<ProjectDoc>(createProject(repo, smallBaseline, 'tester'));
+    expect(second.doc().name).toBe(`${first.doc().name} (2)`);
+  });
 });
 
 function fakeOutputs(years: number): RawOutputs {
@@ -229,6 +235,17 @@ describe('App', () => {
       const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
       expect(doc.referenceScenarioId).toBe(doc.scenarioOrder[0]);
       expect(doc.scenarios[doc.referenceScenarioId]!.name).toBe('Scale up');
+    });
+
+    it('renames the Project from its heading', async () => {
+      const { repo, url } = await setup();
+      await userEvent.click(await screen.findByRole('button', { name: 'Rename Project' }));
+      const box = screen.getByLabelText('Project name');
+      await userEvent.clear(box);
+      await userEvent.type(box, 'Kenya 2026{Enter}');
+      expect(await screen.findByRole('heading', { name: 'Kenya 2026' })).toBeInTheDocument();
+      const doc = (await repo.find<ProjectDoc>(url as never)).doc() as unknown as ProjectDoc;
+      expect(doc.name).toBe('Kenya 2026');
     });
 
     it('sets the Reference Scenario from the menu', async () => {

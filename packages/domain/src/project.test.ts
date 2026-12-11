@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Baseline, BaselineMetadata } from './baseline';
-import { applyScenario, defaultProjectName, newProjectDoc, FIRST_SCENARIO_NAME } from './project';
+import {
+  applyScenario,
+  defaultProjectName,
+  newProjectDoc,
+  renameProject,
+  uniqueProjectName,
+  FIRST_SCENARIO_NAME,
+} from './project';
 
 const meta: BaselineMetadata = {
   country: 'South Africa',
@@ -44,6 +51,23 @@ describe('defaultProjectName', () => {
     expect(defaultProjectName({ ...meta, projectionName: '', country: '' })).toBe(
       'SouthAfrica.PJNZ',
     );
+  });
+});
+
+describe('uniqueProjectName', () => {
+  it('keeps a free name and numbers a taken one', () => {
+    expect(uniqueProjectName('SA', ['Kenya'])).toBe('SA');
+    expect(uniqueProjectName('SA', ['SA'])).toBe('SA (2)');
+    expect(uniqueProjectName('SA', ['SA', 'SA (2)'])).toBe('SA (3)');
+  });
+});
+
+describe('renameProject', () => {
+  it('trims the new name and refuses a blank one', () => {
+    const doc = newProjectDoc({ name: 'P', baselineDocUrl: 'u', baselineMetadata: meta });
+    renameProject(doc, '  Kenya 2026 ');
+    expect(doc.name).toBe('Kenya 2026');
+    expect(() => renameProject(doc, '  ')).toThrow();
   });
 });
 

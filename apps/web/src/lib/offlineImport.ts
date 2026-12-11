@@ -90,10 +90,17 @@ export async function installOfflineImportInBackground(): Promise<void> {
   await cache.put(base + INSTALLED, new Response(current.text));
 }
 
+/** The on-device import tools could not be loaded (not downloaded yet, or not deployed here). */
+export class OfflineImportUnavailableError extends UserFacingError {}
+
 let worker: Worker | undefined;
 let nextId = 1;
 
-/** PJNZ -> Baseline bytes entirely on this device (Pyodide in a Web Worker, loaded lazily). */
+/**
+ * PJNZ -> Baseline bytes entirely on this device (Pyodide in a Web Worker, loaded lazily). This is
+ * the default way to import; it rejects with `OfflineImportUnavailableError` when the tools cannot
+ * be loaded, so the caller can fall back to the import service.
+ */
 export function importPjnzOffline(
   file: File,
   onProgress?: (message: string) => void,
@@ -112,11 +119,11 @@ export function importPjnzOffline(
           w.removeEventListener('message', onMessage);
           if (m.type === 'done') return resolve(m.baseline);
           reject(
-            new UserFacingError(
-              m.userFacing
-                ? `This file could not be imported: ${m.message}`
-                : `Could not reach the import service, and this device does not have the offline import tools yet. They download automatically the first time the app is opened online. (${m.message})`,
-            ),
+            m.userFacing
+              ? new UserFacingError(`This file could not be imported: ${m.message}`)
+              : new OfflineImportUnavailableError(
+                  `Could not reach the import service, and this device does not have the offline import tools yet. They download automatically the first time the app is opened online. (${m.message})`,
+                ),
           );
         };
         w.addEventListener('message', onMessage);

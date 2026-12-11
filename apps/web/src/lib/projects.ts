@@ -1,10 +1,12 @@
-import type { AutomergeUrl, Repo } from '@automerge/automerge-repo';
+import { parseAutomergeUrl, type AutomergeUrl, type Repo } from '@automerge/automerge-repo';
 import { createProjectDoc } from './projectChange';
 import {
   decodeBaseline,
   defaultProjectName,
   newProjectDoc,
+  uniqueProjectName,
   type Baseline,
+  type ProjectDoc,
   type BaselineDoc,
 } from '@lf-local/domain';
 
@@ -71,6 +73,18 @@ export async function importPjnz(file: File, importerUrl = IMPORTER_URL): Promis
   return new Uint8Array(await res.arrayBuffer());
 }
 
+/** Names of this device's Projects that are already loaded in the Repo (the Project list loads them). */
+function loadedProjectNames(repo: Repo): string[] {
+  const names: string[] = [];
+  for (const url of listProjectUrls()) {
+    const handle = repo.handles[parseAutomergeUrl(url).documentId];
+    if (!handle?.isReady()) continue;
+    const name = (handle.doc() as Partial<ProjectDoc> | undefined)?.name;
+    if (typeof name === 'string') names.push(name);
+  }
+  return names;
+}
+
 /** Creates the Baseline doc and Project doc in the Repo and registers the Project locally. */
 export function createProject(repo: Repo, baselineBytes: Uint8Array, by: string): AutomergeUrl {
   const baseline = decodeBaseline(baselineBytes);
@@ -79,22 +93,13 @@ export function createProject(repo: Repo, baselineBytes: Uint8Array, by: string)
     repo,
     by,
     newProjectDoc({
-      name: defaultProjectName(baseline.metadata),
+      name: uniqueProjectName(defaultProjectName(baseline.metadata), loadedProjectNames(repo)),
       baselineDocUrl: baselineHandle.url,
       baselineMetadata: baseline.metadata,
     }),
   );
   registerProject(projectHandle.url);
   return projectHandle.url;
-}
-
-export async function createProjectFromPjnz(
-  repo: Repo,
-  file: File,
-  by: string,
-  importerUrl?: string,
-): Promise<AutomergeUrl> {
-  return createProject(repo, await importPjnz(file, importerUrl), by);
 }
 
 export function decodeBaselineDoc(doc: BaselineDoc): Baseline {

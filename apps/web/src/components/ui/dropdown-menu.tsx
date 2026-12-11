@@ -67,3 +67,42 @@ export const DropdownMenuLabel = forwardRef<
     />
   );
 });
+
+/** A menu item that is an on/off switch; selecting it toggles and keeps the menu open. */
+export const DropdownMenuSwitchItem = forwardRef<
+  ElementRef<typeof MenuPrimitive.CheckboxItem>,
+  ComponentPropsWithoutRef<typeof MenuPrimitive.CheckboxItem>
+>(function DropdownMenuSwitchItem({ className, checked, children, onSelect, ...props }, ref) {
+  return (
+    <MenuPrimitive.CheckboxItem
+      ref={ref}
+      checked={checked}
+      onSelect={(e) => {
+        e.preventDefault();
+        onSelect?.(e);
+      }}
+      className={cn(
+        'flex cursor-default items-center justify-between gap-3 rounded px-2 py-1.5 outline-none select-none',
+        'data-[highlighted]:bg-slate-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        className,
+      )}
+      {...props}
+    >
+      <span>{children}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors',
+          checked ? 'bg-green-600' : 'bg-slate-300',
+        )}
+      >
+        <span
+          className={cn(
+            'inline-block h-4 w-4 rounded-full bg-white shadow transition-transform',
+            checked ? 'translate-x-[1.125rem]' : 'translate-x-0.5',
+          )}
+        />
+      </span>
+    </MenuPrimitive.CheckboxItem>
+  );
+});

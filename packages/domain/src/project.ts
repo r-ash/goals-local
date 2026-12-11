@@ -80,6 +80,22 @@ export function defaultProjectName(m: BaselineMetadata): string {
   return m.projectionName.trim() || m.country.trim() || m.sourceFilename;
 }
 
+export function renameProject(doc: ProjectDoc, name: string): void {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error('A Project needs a name');
+  doc.name = trimmed;
+}
+
+/**
+ * `name`, or `name (2)`, `name (3)`... whichever is not already taken, so importing the same PJNZ
+ * twice gives two Projects that can be told apart.
+ */
+export function uniqueProjectName(name: string, taken: Iterable<string>): string {
+  const names = new Set(taken);
+  if (!names.has(name)) return name;
+  for (let n = 2; ; n++) if (!names.has(`${name} (${n})`)) return `${name} (${n})`;
+}
+
 /** Model parameters for a Scenario: the Baseline plus the Scenario's Edits. */
 export function applyScenario(
   baseline: Baseline,

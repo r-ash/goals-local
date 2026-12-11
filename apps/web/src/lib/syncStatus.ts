@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { DocHandle, Repo, StorageId } from '@automerge/automerge-repo';
+import { setSyncPaused, syncPaused } from './repo';
 
 export type SyncStatus = 'offline' | 'syncing' | 'synced';
 
@@ -8,7 +9,7 @@ const SETTLE_MS = 1500;
 
 /**
  * Best-effort sync status for the header. Offline = no connection to the sync server (or the
- * browser says it is offline). Otherwise Syncing while a document's heads differ from what the
+ * browser says it is offline, or sync was switched off by hand: `setPaused`). Otherwise Syncing while a document's heads differ from what the
  * server last acknowledged, or shortly after connecting / changing something; else Synced.
  * Usable with `useSyncExternalStore` (`subscribe` + `getSnapshot`).
  */
@@ -20,6 +21,7 @@ export class SyncMonitor {
   private busyUntil = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
   private watched = new Set<string>();
+  private paused = syncPaused();
 
   constructor(
     private repo: Repo,
@@ -73,6 +75,19 @@ export class SyncMonitor {
 
   getSnapshot = (): SyncStatus => this.status;
 
+  /** Whether sync was switched off by hand (`setPaused`). Usable as a `getSnapshot`. */
+  isPaused = (): boolean => this.paused;
+
+  /** Switch sync with the server off (drops the connection) or back on (reconnects and syncs). */
+  setPaused(paused: boolean): void {
+    if (paused === this.paused) return;
+    this.paused = paused;
+    setSyncPaused(this.repo, paused);
+    if (paused) this.peers.clear();
+    this.status = this.compute();
+    for (const l of this.listeners) l();
+  }
+
   private async learnStorageId(peerId: string): Promise<void> {
     // The peer's storage id arrives with its metadata shortly after the connection opens.
     for (let i = 0; i < 20 && !this.serverStorageId; i++) {
@@ -101,7 +116,7 @@ export class SyncMonitor {
 
   private compute(): SyncStatus {
     const online = typeof navigator === 'undefined' || navigator.onLine !== false;
-    if (!online || this.peers.size === 0) return 'offline';
+    if (this.paused || !online || this.peers.size === 0) return 'offline';
     let pending = false;
     for (const handle of Object.values(this.repo.handles)) {
       if (!handle.isReady()) continue;
@@ -128,6 +143,15 @@ export class SyncMonitor {
 export const SyncMonitorContext = createContext<SyncMonitor | null>(null);
 
 const alwaysSynced = () => () => {};
+/** Whether sync was switched off by hand (false when there is no monitor). */
+export function useSyncPaused(): boolean {
+  const monitor = useContext(SyncMonitorContext);
+  return useSyncExternalStore(
+    monitor?.subscribe ?? alwaysSynced,
+    monitor?.isPaused ?? (() => false),
+  );
+}
+
 /** This device's sync status ('synced' when there is no monitor, e.g. in isolated tests). */
 export function useSyncStatus(): SyncStatus {
   const monitor = useContext(SyncMonitorContext);

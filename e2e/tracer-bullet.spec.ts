@@ -25,9 +25,8 @@ test.describe('tracer bullet: PJNZ -> local Project -> Run -> chart', () => {
 
   test('upload, open, run, and see the incidence chart for 2010-2050', async ({ page }) => {
     await upload(page, SA_PJNZ);
-    // creating the Project navigates to it
-    await expect(page.getByRole('heading', { level: 2 })).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText(/Goals base year \d{4}/)).toBeVisible();
+    // creating the Project (imported on this device) navigates to it
+    await expect(page.getByText(/Goals base year \d{4}/)).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole('list', { name: 'Scenarios' })).toContainText('Baseline scenario');
     await runAndCheckChart(page);
   });

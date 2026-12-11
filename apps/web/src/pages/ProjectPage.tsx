@@ -12,6 +12,7 @@ import {
   deleteScenario,
   duplicateScenario,
   effectiveReferenceId,
+  renameProject,
   renameScenario,
   revertEdit,
   setEdit,
@@ -52,6 +53,7 @@ import { HistoryBlade } from '../components/HistoryBlade';
 import { clearLocks } from '../lib/locks';
 import { ScenarioSidebarItem } from '../components/ScenarioSidebarItem';
 import { ProjectSharing } from '../components/ProjectSharing';
+import { ProjectTitle } from '../components/ProjectTitle';
 import {
   Button,
   DropdownMenu,
@@ -301,9 +303,10 @@ function LoadedProject({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <div className="min-w-0">
-          <h2 className="truncate text-xl font-semibold" title={project.name}>
-            {project.name}
-          </h2>
+          <ProjectTitle
+            name={project.name}
+            onRename={(name) => change((d) => renameProject(d, name), 'rename-project')}
+          />
           <p className="text-sm text-slate-600">
             Years {m.firstYear}–{m.finalYear} · Goals base year {m.goalsBaseYear}
           </p>

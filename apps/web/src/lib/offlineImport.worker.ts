@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
-// Runs the PJNZ importer (Pyodide) off the main thread. Loaded lazily, only when the user
-// creates a Project while the importer service is unreachable.
+// Runs the PJNZ importer (Pyodide) off the main thread. Loaded lazily, the first time the user
+// creates a Project from a PJNZ.
 import {
   createPyodideImporter,
   PjnzImportError,

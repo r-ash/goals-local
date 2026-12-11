@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { Repo } from '@automerge/automerge-repo';
+import { NetworkAdapter, Repo, type PeerId } from '@automerge/automerge-repo';
 import { App } from '../App';
 import { NAME_ADJECTIVES, NAME_ANIMALS } from '@lf-local/domain';
 import {
@@ -13,7 +13,23 @@ import {
 import { shareLink } from './share';
 import { SyncMonitor } from './syncStatus';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+class FakeAdapter extends NetworkAdapter {
+  disconnected = false;
+  isReady = () => true;
+  whenReady = () => Promise.resolve();
+  connect(peerId: PeerId) {
+    this.peerId = peerId;
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+  send() {}
+}
 
 describe('shareLink', () => {
   it('contains the Project document id under the app route', () => {
@@ -29,6 +45,33 @@ describe('SyncMonitor', () => {
     m.start();
     expect(m.getSnapshot()).toBe('offline');
     m.dispose();
+  });
+
+  it('switched off by hand, drops the connection, stays offline and remembers it for the tab', () => {
+    const adapter = new FakeAdapter();
+    const repo = new Repo({ network: [adapter] });
+    const m = new SyncMonitor(repo);
+    m.start();
+    m.setPaused(true);
+    expect(adapter.disconnected).toBe(true);
+    expect(repo.networkSubsystem.adapters).toHaveLength(0);
+    expect(m.isPaused()).toBe(true);
+    expect(m.getSnapshot()).toBe('offline');
+    expect(new SyncMonitor(repo).isPaused()).toBe(true); // e.g. after a reload
+    m.dispose();
+  });
+});
+
+describe('sync menu', () => {
+  it('explains what happens and has a switch to go offline', async () => {
+    render(<App repo={new Repo()} Router={MemoryRouter as never} />);
+    await userEvent.click(screen.getByRole('button', { name: /Sync status/ }));
+    const toggle = screen.getByRole('menuitemcheckbox', { name: /Online/ });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByTestId('sync-explanation')).toHaveTextContent(/saved on this device only/);
+    expect(screen.getByTestId('sync-status')).toHaveAttribute('data-paused', 'true');
   });
 });
 

@@ -6,13 +6,14 @@ import { lastEdit, projectPeople, type ProjectDoc } from '@lf-local/domain';
 import { useDisplayName } from '../lib/displayName';
 import {
   createProject,
-  createProjectFromPjnz,
   ImporterUnreachableError,
+  importPjnz,
   listProjectUrls,
   UserFacingError,
 } from '../lib/projects';
-import { importPjnzOffline } from '../lib/offlineImport';
+import { importPjnzOffline, OfflineImportUnavailableError } from '../lib/offlineImport';
 import { importProjectFile } from '../lib/projectFile';
+import { useOnline } from '../lib/useOnline';
 import { projectIdOf, projectPath } from '../lib/routes';
 import { relativeTime } from '../lib/historyFormat';
 import { shareLink } from '../lib/share';
@@ -109,14 +110,28 @@ export function ProjectList() {
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  // Set while importing on this device (the import service was unreachable).
+  const online = useOnline();
+  // Progress of the on-device import, shown while it runs.
   const [progress, setProgress] = useState<string | null>(null);
 
-  /** The import service could not be reached: import on this device instead (Pyodide). */
-  async function createOffline(file: File): Promise<AutomergeUrl> {
+  /**
+   * Imports on this device (Pyodide) by default. Only if the on-device tools cannot be loaded (not
+   * downloaded yet, or not deployed here) does it fall back to the import service.
+   */
+  async function importBaseline(file: File): Promise<Uint8Array> {
     setProgress('Starting');
     try {
-      return createProject(repo, await importPjnzOffline(file, setProgress), editor);
+      return await importPjnzOffline(file, setProgress);
+    } catch (e) {
+      if (!(e instanceof OfflineImportUnavailableError) || !online) throw e;
+      console.warn('On-device import unavailable, using the import service:', e.message);
+      setProgress(null);
+      try {
+        return await importPjnz(file);
+      } catch (serverError) {
+        // Neither works: the on-device message explains how to get the tools.
+        throw serverError instanceof ImporterUnreachableError ? e : serverError;
+      }
     } finally {
       setProgress(null);
     }
@@ -127,13 +142,7 @@ export function ProjectList() {
     setBusy(true);
     setError(null);
     try {
-      let url: AutomergeUrl;
-      try {
-        url = await createProjectFromPjnz(repo, file, editor);
-      } catch (e) {
-        if (!(e instanceof ImporterUnreachableError)) throw e;
-        url = await createOffline(file);
-      }
+      const url = createProject(repo, await importBaseline(file), editor);
       setUrls(listProjectUrls());
       navigate(projectPath(url));
     } catch (e) {
@@ -217,9 +226,7 @@ export function ProjectList() {
         Drop a Spectrum PJNZ file here to create a Project, or use Open Project file for a
         <code className="mx-0.5">.lfproj</code> someone has sent you.
       </div>
-      {busy && (
-        <p role="status">{progress ? `Importing on this device: ${progress}…` : 'Importing…'}</p>
-      )}
+      {busy && <p role="status">{progress ? `Importing: ${progress}…` : 'Importing…'}</p>}
       {error && (
         <p role="alert" className="rounded bg-red-50 p-2 text-red-800">
           {error}

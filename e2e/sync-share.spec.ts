@@ -107,3 +107,52 @@ test('offline changes sync to a Collaborator when the connection returns', async
     await b.context.close();
   }
 });
+
+test('the header switch takes this device offline by hand, and back online syncs what changed', async ({
+  browser,
+}) => {
+  const a = await collaborator(browser);
+  const b = await collaborator(browser);
+  try {
+    const link = await createProjectAndShare(a.page);
+    await b.page.goto(link);
+    await expect(b.page.getByRole('list', { name: 'Scenarios' })).toContainText(
+      'Baseline scenario',
+      { timeout: 60_000 },
+    );
+    const status = a.page.getByTestId('sync-status');
+    await expect(status).toHaveAttribute('data-status', 'synced', { timeout: 20_000 });
+
+    await a.page.getByRole('button', { name: /Sync status/ }).click();
+    await expect(a.page.getByTestId('sync-explanation')).toContainText('Online');
+    await a.page.getByRole('menuitemcheckbox', { name: /Online/ }).click();
+    await expect(a.page.getByTestId('sync-explanation')).toContainText('saved on this device only');
+    await a.page.keyboard.press('Escape');
+    await expect(status).toHaveAttribute('data-status', 'offline');
+
+    // Still offline after a reload of the tab.
+    await a.page.reload();
+    await expect(status).toHaveAttribute('data-paused', 'true');
+    await expect(status).toHaveAttribute('data-status', 'offline');
+
+    await scenarioAction(a.page, 'Baseline scenario', 'Rename');
+    await a.page.getByLabel('Scenario name').fill('Renamed while switched off');
+    await a.page.getByRole('button', { name: 'Save name' }).click();
+    await b.page.waitForTimeout(3000);
+    await expect(b.page.getByRole('list', { name: 'Scenarios' })).not.toContainText(
+      'Renamed while switched off',
+    );
+
+    await a.page.getByRole('button', { name: /Sync status/ }).click();
+    await a.page.getByRole('menuitemcheckbox', { name: /Online/ }).click();
+    await a.page.keyboard.press('Escape');
+    await expect(b.page.getByRole('list', { name: 'Scenarios' })).toContainText(
+      'Renamed while switched off',
+      { timeout: 20_000 },
+    );
+    await expect(status).toHaveAttribute('data-status', 'synced', { timeout: 20_000 });
+  } finally {
+    await a.context.close();
+    await b.context.close();
+  }
+});
